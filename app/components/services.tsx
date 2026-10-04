@@ -8,6 +8,8 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import dynamic from "next/dynamic";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import VehiclePills from "./VehiclePills";
 
 const AddServiceModal = dynamic(() => import("./AddServiceModal"), {
   ssr: false,
@@ -176,6 +178,38 @@ export default function Services({
 
   const maxExpense = Math.max(...expenseBreakdown.map((c) => c.total), 1);
 
+  const carName = car?.brand
+    ? `${car.brand} ${car.model}`
+    : car?.catalogCar?.model
+      ? `${car.catalogCar.model.brand.name} ${car.catalogCar.model.name}`
+      : "Sin vehículo";
+
+  const filterOptions = ["Todos", ...CATEGORIES.map((c) => c.name)];
+
+  const filterCounts = useMemo(() => {
+    const counts: Record<string, number> = { Todos: history.length };
+    CATEGORIES.forEach((cat) => {
+      counts[cat.name] = history.filter((item) => {
+        const name = (item.customName || "").toLowerCase();
+        if (cat.name === "Otros") {
+          return !CATEGORIES.slice(0, 3).some((c) =>
+            c.keywords.some((k) => name.includes(k)),
+          );
+        }
+        return cat.keywords.some((k) => name.includes(k));
+      }).length;
+    });
+    return counts;
+  }, [history]);
+
+  const getServiceCategory = (name: string | null) => {
+    const lower = (name || "").toLowerCase();
+    for (const cat of CATEGORIES.slice(0, 3)) {
+      if (cat.keywords.some((k) => lower.includes(k))) return cat;
+    }
+    return CATEGORIES[3];
+  };
+
   const handlePrintReport = () => {
     document.body.classList.add("printing-report");
     window.print();
@@ -186,8 +220,269 @@ export default function Services({
   };
 
   return (
-    <div className="view-shell text-zinc-900 dark:text-zinc-100 space-y-8 p-8 transition-colors">
-      <div className="no-print space-y-8">
+    <div className="text-zinc-900 dark:text-zinc-100 transition-colors">
+      {/* —— Mobile app services —— */}
+      <div className="no-print mobile-shell space-y-4 lg:hidden">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-white">
+              Servicios
+            </h1>
+            <p className="mt-1 text-sm text-zinc-500">{carName}</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPro) {
+                  toast.info(
+                    "La generación de reportes PDF certificados es una función exclusiva de Fiate PRO. ¡Mejora tu plan para exportar tu historial!",
+                  );
+                  return;
+                }
+                handlePrintReport();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-bold text-zinc-300"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              Reporte PRO
+            </button>
+            <Link
+              href="/settings"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-sky-600 text-white"
+              aria-label="Configuración"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </Link>
+          </div>
+        </div>
+
+        <VehiclePills cars={cars} activeCarId={activeCarId} />
+
+        <div className="app-card grid grid-cols-3 gap-2 px-3 py-4">
+          <div className="text-center">
+            <p className="text-xl font-bold text-white">{history.length}</p>
+            <p className="mt-0.5 text-[10px] text-zinc-500">Servicios</p>
+          </div>
+          <div className="text-center border-x border-zinc-800">
+            <p className="text-xl font-bold text-white">
+              ${mounted ? totalSpendThisYear.toLocaleString() : "0"}
+            </p>
+            <p className="mt-0.5 text-[10px] text-zinc-500">
+              Inversión {currentYear}
+            </p>
+          </div>
+          <div className="text-center">
+            <p className="text-xl font-bold text-white">
+              {mounted
+                ? (car?.currentKm || 0).toLocaleString()
+                : car?.currentKm || 0}
+            </p>
+            <p className="mt-0.5 text-[10px] text-zinc-500">km actuales</p>
+          </div>
+        </div>
+
+        <div className="app-card p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-white">Análisis por categoría</h3>
+            <span className="text-[10px] text-zinc-500">
+              Distribución de gastos
+            </span>
+          </div>
+          {expenseBreakdown.length > 0 ? (
+            expenseBreakdown.map((cat) => (
+              <div key={cat.name} className="space-y-1.5">
+                <div className="flex justify-between text-sm">
+                  <span className="text-zinc-300">{cat.name}</span>
+                  <span className="font-bold text-white">
+                    ${mounted ? cat.total.toLocaleString() : "0"}
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-zinc-800 overflow-hidden">
+                  <div
+                    className={`h-full ${cat.name === "Motor" ? "bg-orange-500" : cat.color} transition-all duration-700`}
+                    style={{ width: `${(cat.total / maxExpense) * 100}%` }}
+                  />
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm text-zinc-500 py-2">
+              Agrega servicios con costos para ver el análisis.
+            </p>
+          )}
+        </div>
+
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {filterOptions.map((option) => {
+            const active = activeFilter === option;
+            const count = filterCounts[option] ?? 0;
+            return (
+              <button
+                key={option}
+                type="button"
+                onClick={() => updateUrl({ filter: option, page: 1 })}
+                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  active
+                    ? "bg-orange-500 text-white"
+                    : "bg-zinc-900 text-zinc-300"
+                }`}
+              >
+                {option}
+                <span
+                  className={`text-xs ${active ? "text-white/80" : "text-zinc-500"}`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="text-xs text-zinc-500 px-1">
+          {filteredHistory.length} resultados
+        </p>
+
+        <div className="space-y-2">
+          {currentItems.length > 0 ? (
+            currentItems.map((item) => {
+              const cat = getServiceCategory(item.customName);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedService(item)}
+                  className="app-card flex w-full items-center gap-3 px-3 py-3 text-left transition-colors active:bg-zinc-800"
+                >
+                  <span
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                      cat.name === "Frenos"
+                        ? "bg-violet-500/20 text-violet-400"
+                        : "bg-zinc-800 text-zinc-400"
+                    }`}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                    </svg>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold text-white line-clamp-1">
+                        {item.customName || "Mantenimiento"}
+                      </p>
+                      <span className="shrink-0 text-xs text-zinc-500">
+                        {new Date(item.date).toLocaleDateString("es-MX", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      {(mounted
+                        ? item.kmAtService.toLocaleString()
+                        : item.kmAtService) + " km"}
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-white">
+                      ${mounted ? (item.cost || 0).toLocaleString() : "0"}
+                    </p>
+                  </div>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className="shrink-0 text-zinc-600"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+              );
+            })
+          ) : (
+            <div className="app-card p-8 text-center text-sm text-zinc-500">
+              No hay servicios registrados.
+            </div>
+          )}
+        </div>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between pt-2">
+            <button
+              type="button"
+              onClick={() => updateUrl({ page: Math.max(currentPage - 1, 1) })}
+              disabled={currentPage === 1}
+              className="text-sm font-medium text-zinc-400 disabled:opacity-40"
+            >
+              Anterior
+            </button>
+            <span className="text-xs text-zinc-500">
+              {currentPage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                updateUrl({ page: Math.min(currentPage + 1, totalPages) })
+              }
+              disabled={currentPage === totalPages}
+              className="text-sm font-medium text-zinc-400 disabled:opacity-40"
+            >
+              Siguiente
+            </button>
+          </div>
+        )}
+
+        <div className="pt-2">
+          <AddServiceModal
+            cars={cars}
+            activeCarId={activeCarId}
+            buttonClass="w-full flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/20"
+            buttonLabel="Registrar servicio"
+          />
+        </div>
+      </div>
+
+      {/* —— Desktop services —— */}
+      <div className="no-print view-shell space-y-8 p-8 hidden lg:block">
         {/* Header with Title and Global Actions */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

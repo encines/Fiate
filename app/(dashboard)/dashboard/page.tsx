@@ -5,12 +5,15 @@ import { redirect } from "next/navigation";
 export default async function DashboardPage() {
   const data = await getActiveCarData();
 
-  // Si no hay datos ni usuario, algo fue mal con la sesión
   if (!data) {
     redirect("/login");
   }
 
   return (
-    <Dashboard activeCar={data.activeCar} />
+    <Dashboard
+      activeCar={data.activeCar}
+      cars={data.cars || []}
+      activeCarId={data.activeCarId}
+    />
   );
 }

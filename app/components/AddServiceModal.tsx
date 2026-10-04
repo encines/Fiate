@@ -8,12 +8,16 @@ interface AddServiceModalProps {
   cars: any[];
   activeCarId: string | null;
   buttonClass?: string;
+  buttonLabel?: string;
+  buttonContent?: React.ReactNode;
 }
 
 export default function AddServiceModal({
   cars,
   activeCarId,
   buttonClass,
+  buttonLabel,
+  buttonContent,
 }: AddServiceModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -98,29 +102,34 @@ export default function AddServiceModal({
   return (
     <>
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
         className={
           buttonClass ||
           "flex w-full items-center gap-3 rounded-xl border border-transparent px-4 py-2.5 text-sm font-medium text-zinc-600 dark:text-zinc-200 transition-colors hover:border-zinc-200 dark:hover:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800/70"
         }
       >
-        <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-orange-500/20 text-orange-500 dark:text-orange-400">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M5 12h14" />
-            <path d="M12 5v14" />
-          </svg>
-        </div>
-        Agregar Servicio
+        {buttonContent ?? (
+          <>
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-orange-500/20 text-orange-500 dark:text-orange-400">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+              </svg>
+            </div>
+            {buttonLabel ?? "Agregar Servicio"}
+          </>
+        )}
       </button>
 
       {isOpen &&

@@ -7,11 +7,15 @@ import { updateMileage } from "../actions/updateMileage";
 interface UpdateMileageModalProps {
   userCarId: string;
   currentKm: number;
+  trigger?: React.ReactNode;
+  triggerClassName?: string;
 }
 
 export default function UpdateMileageModal({
   userCarId,
   currentKm,
+  trigger,
+  triggerClassName,
 }: UpdateMileageModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [state, formAction, isPending] = useActionState(
@@ -33,10 +37,15 @@ export default function UpdateMileageModal({
   return (
     <>
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className="mt-2 text-xs font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-500 dark:hover:text-orange-300 underline decoration-orange-400/30 underline-offset-4 transition-colors"
+        className={
+          triggerClassName ||
+          "mt-2 text-xs font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-500 dark:hover:text-orange-300 underline decoration-orange-400/30 underline-offset-4 transition-colors"
+        }
+        aria-label="Actualizar kilometraje"
       >
-        Actualizar
+        {trigger ?? "Actualizar"}
       </button>
 
       {isOpen &&
