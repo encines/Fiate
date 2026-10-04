@@ -6,6 +6,7 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import AddVehicleModal from "./AddVehicleModal";
 import VehiclePills from "./VehiclePills";
+import ProfileAvatarLink from "./ProfileAvatarLink";
 import { SimplifiedCar } from "../../lib/types";
 
 const AddServiceModal = dynamic(() => import("./AddServiceModal"), {
@@ -19,10 +20,16 @@ export default function Dashboard({
   activeCar,
   cars = [],
   activeCarId = null,
+  user,
 }: {
   activeCar?: Record<string, any> | null;
   cars?: SimplifiedCar[];
   activeCarId?: string | null;
+  user?: {
+    name?: string | null;
+    email?: string | null;
+    avatarUrl?: string | null;
+  } | null;
 }) {
   const serviceHistory = (activeCar?.history || [])
     .filter((s: any) => s.customName)
@@ -218,26 +225,11 @@ export default function Dashboard({
             </h1>
             <p className="mt-1 text-sm text-zinc-500">Tu auto, en orden.</p>
           </div>
-          <Link
-            href="/settings"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-sky-600 text-white shadow-lg shadow-sky-600/20"
-            aria-label="Configuración"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-          </Link>
+          <ProfileAvatarLink
+            name={user?.name}
+            email={user?.email}
+            avatarUrl={user?.avatarUrl}
+          />
         </div>
 
         <VehiclePills cars={cars} activeCarId={activeCarId} />

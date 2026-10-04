@@ -13,6 +13,8 @@ export default async function MorePage() {
     <MoreMenu
       userPlan={data.user.plan || "STANDARD"}
       userEmail={data.user.email}
+      userName={data.user.name}
+      avatarUrl={data.user.avatarUrl}
     />
   );
 }

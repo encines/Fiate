@@ -194,12 +194,19 @@ export const getActiveCarData = cache(async () => {
     }
   }
 
+  const meta = authUser.user_metadata || {};
+  const avatarUrl =
+    (typeof meta.avatar_url === "string" && meta.avatar_url) ||
+    (typeof meta.picture === "string" && meta.picture) ||
+    null;
+
   return {
     user: {
       id: user.id,
       email: user.email,
       name: (user as any).name,
       plan: user.plan,
+      avatarUrl,
     },
     activeCar,
     cars: processedCars,

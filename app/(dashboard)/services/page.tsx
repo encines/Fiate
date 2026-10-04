@@ -21,6 +21,7 @@ export default async function ServicesPage({
       cars={data.cars || []} 
       activeCarId={data.activeCarId} 
       userPlan={data.user.plan || "STANDARD"}
+      user={data.user}
       initialFilter={resolvedParams.filter || "Todos"}
       initialPage={Number(resolvedParams.page) || 1}
     />

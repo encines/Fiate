@@ -14,6 +14,7 @@ export default async function DashboardPage() {
       activeCar={data.activeCar}
       cars={data.cars || []}
       activeCarId={data.activeCarId}
+      user={data.user}
     />
   );
 }
