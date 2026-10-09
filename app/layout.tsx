@@ -9,8 +9,9 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Fiate | Gestión Inteligente de Vehículos",
-  description: "Monitorea y agenda los mantenimientos de tu vehículo basado en su kilometraje.",
+  title: "Fiate — Tu auto, en orden",
+  description:
+    "Organiza mantenimiento, kilometraje, combustible y documentos de tu vehículo. Empieza gratis.",
   icons: {
     icon: "/favicon.ico",
   },
@@ -32,7 +33,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col font-sans">
-        <ThemeProvider attribute="class" defaultTheme="dark">
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem
+          disableTransitionOnChange={false}
+        >
           {children}
           <Toaster position="top-center" richColors closeButton />
         </ThemeProvider>

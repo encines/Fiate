@@ -112,9 +112,28 @@ body.lock-scroll main {
   background: #334155;
 }
 
+@keyframes fiate-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.fiate-marquee {
+  animation: fiate-marquee 32s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fiate-marquee {
+    animation: none;
+  }
+}
+
 /* Focus-visible para todos los elementos interactivos */
 *:focus-visible {
-  outline: 2px solid #6366f1;
+  outline: 2px solid #f97316;
   outline-offset: 2px;
   border-radius: 4px;
 }

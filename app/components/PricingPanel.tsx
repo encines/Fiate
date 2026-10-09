@@ -4,135 +4,102 @@ import Link from "next/link";
 
 export default function PricingPanel() {
   const standardFeatures = [
-    "Límite de 1 Vehículo",
-    "Historial de Servicios básico",
+    "1 vehículo",
+    "Historial de servicios",
     "Recordatorios ilimitados",
-    "Seguimiento de Combustible",
+    "Seguimiento de combustible",
   ];
 
   const proFeatures = [
-    "Vehículos Ilimitados",
-    "IA avanzada de mantenimiento",
+    "Vehículos ilimitados",
+    "IA de mantenimiento",
+    "Reportes PDF",
+    "Más capacidad de documentos",
     "Soporte prioritario",
-    "Reportes en PDF exportables",
-    "Mayor subida de documentos",
-    "Sin anuncios ni límites",
   ];
 
   return (
-    <div className="relative z-10 bg-slate-50 dark:bg-zinc-950 py-20 px-4 transition-colors">
-      <div className="max-w-5xl mx-auto text-center space-y-4 mb-12">
-        <h2
-          id="elige-tu-plan"
-          className="text-3xl sm:text-4xl font-black text-zinc-900 dark:text-white tracking-tight"
-        >
-          Elige tu plan
-        </h2>
-        <p className="text-zinc-500 dark:text-zinc-400 text-lg max-w-2xl mx-auto">
-          Prueba Fiate y descubre las funciones que se adaptan a tus
-          necesidades.
-        </p>
-      </div>
-
-      <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-        <div className="rounded-[32px] border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-8 flex flex-col shadow-xl">
-          <div className="space-y-2 mb-8">
-            <h3 className="text-xl font-bold text-zinc-900 dark:text-white">
-              Estándar
-            </h3>
-            <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-black text-zinc-900 dark:text-white">
-                $0
-              </span>
-              <span className="text-zinc-500 font-medium">/ siempre</span>
-            </div>
-          </div>
-
-          <ul className="space-y-4 mb-12 flex-1">
-            {standardFeatures.map((feature) => (
-              <li
-                key={feature}
-                className="flex items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400"
-              >
-                <svg
-                  className="text-emerald-500 h-5 w-5 shrink-0"
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                {feature}
-              </li>
-            ))}
-          </ul>
-
-          <Link
-            href="/pricing"
-            className="w-full py-4 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-bold text-sm uppercase tracking-widest text-center hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+    <section className="relative z-10 border-t border-white/5 bg-[#0a0a0a] px-6 py-24 sm:px-8 lg:py-28">
+      <div className="mx-auto max-w-6xl">
+        <div className="max-w-xl space-y-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-orange-500">
+            Precios
+          </p>
+          <h2
+            id="elige-tu-plan"
+            className="text-3xl font-semibold tracking-tight text-white sm:text-4xl"
           >
-            Ver planes
-          </Link>
+            Simple. Sin letra chica.
+          </h2>
+          <p className="text-zinc-400">
+            Empieza gratis. Escala a PRO cuando necesites más potencia.
+          </p>
         </div>
 
-        <div className="rounded-[32px] border-2 border-orange-500/50 bg-white dark:bg-zinc-900 p-8 flex flex-col shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 bg-orange-500 text-white text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-bl-xl">
-            Recomendado
-          </div>
-
-          <div className="space-y-2 mb-8">
-            <h3 className="text-xl font-bold text-zinc-900 dark:text-white">
-              Fiate PRO
-            </h3>
-            <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-black text-zinc-900 dark:text-white">
-                $99
-              </span>
-              <span className="text-zinc-500 font-medium text-sm">
-                MXN / año
-              </span>
+        <div className="mt-14 grid gap-6 md:grid-cols-2 md:gap-8">
+          <div className="flex flex-col rounded-3xl border border-white/10 bg-zinc-950/80 p-8">
+            <div className="mb-8 space-y-2">
+              <h3 className="text-lg font-semibold text-white">Estándar</h3>
+              <div className="flex items-baseline gap-1">
+                <span className="text-4xl font-semibold text-white">$0</span>
+                <span className="text-sm text-zinc-500">/ siempre</span>
+              </div>
             </div>
+
+            <ul className="mb-10 flex-1 space-y-3">
+              {standardFeatures.map((feature) => (
+                <li
+                  key={feature}
+                  className="flex items-center gap-3 text-sm text-zinc-400"
+                >
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-600" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+
+            <Link
+              href="/register"
+              className="w-full rounded-xl border border-white/10 py-3.5 text-center text-sm font-semibold text-white transition hover:bg-white/5"
+            >
+              Empezar gratis
+            </Link>
           </div>
 
-          <ul className="space-y-4 mb-12 flex-1">
-            {proFeatures.map((feature) => (
-              <li
-                key={feature}
-                className="flex items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400"
-              >
-                <svg
-                  className="text-orange-500 h-5 w-5 shrink-0"
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                {feature}
-              </li>
-            ))}
-          </ul>
+          <div className="relative flex flex-col overflow-hidden rounded-3xl border border-orange-500/40 bg-zinc-950 p-8">
+            <div className="absolute right-0 top-0 rounded-bl-2xl bg-orange-500 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+              Popular
+            </div>
 
-          <Link
-            href="/pricing"
-            className="w-full py-4 rounded-2xl bg-orange-500 hover:bg-orange-400 text-white font-bold text-sm uppercase tracking-widest shadow-lg shadow-orange-500/25 transition-all active:scale-[0.98] text-center"
-          >
-            Actualizar a PRO
-          </Link>
+            <div className="mb-8 space-y-2">
+              <h3 className="text-lg font-semibold text-white">Fiate PRO</h3>
+              <div className="flex items-baseline gap-1">
+                <span className="text-4xl font-semibold text-white">$99</span>
+                <span className="text-sm text-zinc-500">MXN / año</span>
+              </div>
+            </div>
+
+            <ul className="mb-10 flex-1 space-y-3">
+              {proFeatures.map((feature) => (
+                <li
+                  key={feature}
+                  className="flex items-center gap-3 text-sm text-zinc-300"
+                >
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+
+            <Link
+              href="/pricing"
+              className="w-full rounded-xl bg-orange-500 py-3.5 text-center text-sm font-semibold text-white transition hover:bg-orange-400 active:scale-[0.98]"
+            >
+              Ir a PRO
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
