@@ -24,9 +24,9 @@ export default function Header() {
       className="fixed inset-x-0 top-0 z-[100]"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <div className="mx-auto max-w-5xl px-6 sm:px-8">
+      <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <div
-          className={`mt-3 flex items-center justify-between rounded-2xl px-3.5 py-2.5 transition-all duration-300 sm:px-4 ${
+          className={`mt-3 flex items-center justify-between rounded-2xl px-3.5 py-2.5 transition-all duration-300 sm:px-4 md:grid md:grid-cols-3 ${
             scrolled
               ? "border border-zinc-200/80 bg-white/85 backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/80"
               : "border border-transparent bg-transparent"
@@ -34,7 +34,7 @@ export default function Header() {
         >
           <Link
             href="/"
-            className="flex items-center gap-2.5 transition active:scale-95"
+            className="flex items-center gap-2.5 justify-self-start transition active:scale-95"
           >
             <Image
               src="/app-icon.png"
@@ -48,7 +48,7 @@ export default function Header() {
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-8 md:flex">
+          <nav className="hidden items-center justify-center gap-8 justify-self-center md:flex">
             <Link
               href="/#features"
               className="text-sm text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
@@ -63,7 +63,7 @@ export default function Header() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center justify-end gap-2 justify-self-end sm:gap-3">
             <button
               type="button"
               onClick={() => setTheme(isDark ? "light" : "dark")}
