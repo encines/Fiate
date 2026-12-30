@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import AddVehicleModal from "./AddVehicleModal";
@@ -31,6 +32,17 @@ export default function Dashboard({
     avatarUrl?: string | null;
   } | null;
 }) {
+  const router = useRouter();
+  const [isRefreshing, startRefresh] = useTransition();
+  const [spinning, setSpinning] = useState(false);
+
+  const handleRefresh = () => {
+    setSpinning(true);
+    startRefresh(() => {
+      router.refresh();
+    });
+    setTimeout(() => setSpinning(false), 700);
+  };
   const serviceHistory = (activeCar?.history || [])
     .filter((s: any) => s.customName)
     .slice(0, 5);
@@ -225,11 +237,36 @@ export default function Dashboard({
             </h1>
             <p className="mt-1 text-sm text-zinc-500">Tu auto, en orden.</p>
           </div>
-          <ProfileAvatarLink
-            name={user?.name}
-            email={user?.email}
-            avatarUrl={user?.avatarUrl}
-          />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              aria-label="Actualizar datos"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-zinc-300 active:scale-95 transition-transform"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={spinning || isRefreshing ? "animate-spin" : ""}
+              >
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+            </button>
+            <ProfileAvatarLink
+              name={user?.name}
+              email={user?.email}
+              avatarUrl={user?.avatarUrl}
+            />
+          </div>
         </div>
 
         <VehiclePills cars={cars} activeCarId={activeCarId} />

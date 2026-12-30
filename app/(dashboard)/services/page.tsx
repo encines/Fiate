@@ -7,7 +7,12 @@ export default async function ServicesPage({
 }: {
   searchParams: Promise<{ page?: string; filter?: string }>;
 }) {
-  const data = await getActiveCarData();
+  const data = await getActiveCarData({
+    includeTasks: true,
+    includeHistory: true,
+    signHistoryImages: true,
+    includeChecks: true,
+  });
   
   if (!data) {
     redirect("/login");

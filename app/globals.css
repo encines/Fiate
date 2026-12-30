@@ -27,12 +27,33 @@
   --app-card: #18181b;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
   background-color: var(--background);
   overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* Evita el auto-zoom de Safari en iOS al enfocar inputs menores a 16px */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
 }
 
 /* LOCK SCROLL UTILITY - Bloquea el scroll del contenedor principal */
@@ -48,10 +69,12 @@ body.lock-scroll main {
 @layer utilities {
   .view-shell {
     @apply mx-auto w-full max-w-[1320px] p-6 sm:p-8 transition-colors;
+    padding-top: max(1.5rem, calc(1rem + env(safe-area-inset-top)));
   }
 
   .mobile-shell {
-    @apply mx-auto w-full max-w-lg px-4 pt-4 pb-2 transition-colors;
+    @apply mx-auto w-full max-w-lg px-4 pb-2 transition-colors;
+    padding-top: calc(1rem + env(safe-area-inset-top));
   }
 
   .app-card {

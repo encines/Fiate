@@ -1,22 +1,14 @@
 import { createCheckoutSession } from "../../actions/createCheckoutSession";
-import { createClient } from "../../../lib/supabase/server";
+import { getUserShellData } from "../../../lib/get-active-car";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 export const dynamic = "force-dynamic";
 
 export default async function PricingPage() {
-  const supabase = await createClient();
-  const { data: { user: sbUser } } = await supabase.auth.getUser();
-  if (!sbUser) redirect("/login");
+  const data = await getUserShellData();
+  if (!data) redirect("/login");
 
-  // Consulta directa a Supabase en lugar de Prisma
-  const { data: user } = await supabase
-    .from('User')
-    .select('plan')
-    .eq('id', sbUser.id)
-    .single();
-
-  const isPro = user?.plan === "PRO";
+  const isPro = data.user.plan === "PRO";
 
   return (
     <div className="min-h-[calc(100vh-120px)] bg-slate-50 dark:bg-zinc-950 py-20 px-4 transition-colors">

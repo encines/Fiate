@@ -1,9 +1,9 @@
 import MoreMenu from "../../components/more";
-import { getActiveCarData } from "../../../lib/get-active-car";
+import { getUserShellData } from "../../../lib/get-active-car";
 import { redirect } from "next/navigation";
 
 export default async function MorePage() {
-  const data = await getActiveCarData();
+  const data = await getUserShellData();
 
   if (!data) {
     redirect("/login");

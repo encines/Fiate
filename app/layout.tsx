@@ -3,22 +3,50 @@ import { Outfit } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { Toaster } from "sonner";
+import PwaManager from "./components/PwaManager";
+
 const outfit = Outfit({
   variable: "--font-outfit",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
+  applicationName: "Fiate",
   title: "Fiate — Tu auto, en orden",
   description:
     "Organiza mantenimiento, kilometraje, combustible y documentos de tu vehículo. Empieza gratis.",
+  appleWebApp: {
+    capable: true,
+    title: "Fiate",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+  },
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F97316",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#000000" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 };
 
 export default function RootLayout({
@@ -29,10 +57,10 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${outfit.variable} min-h-screen antialiased`}
+      className={`${outfit.variable} min-h-dvh antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col font-sans">
+      <body className="min-h-dvh flex flex-col font-sans">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
@@ -40,7 +68,13 @@ export default function RootLayout({
           disableTransitionOnChange={false}
         >
           {children}
-          <Toaster position="top-center" richColors closeButton />
+          <PwaManager />
+          <Toaster
+            position="top-center"
+            richColors
+            closeButton
+            offset={{ top: "calc(1rem + env(safe-area-inset-top))" }}
+          />
         </ThemeProvider>
       </body>
     </html>

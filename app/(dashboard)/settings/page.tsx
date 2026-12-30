@@ -3,7 +3,7 @@ import { getActiveCarData } from "../../../lib/get-active-car";
 import { redirect } from "next/navigation";
 
 export default async function SettingsPage() {
-  const data = await getActiveCarData();
+  const data = await getActiveCarData({});
   
   if (!data) {
     redirect("/login");

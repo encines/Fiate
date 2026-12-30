@@ -1,19 +1,16 @@
 import FuelTracker from "../../components/FuelTracker";
-import { getActiveCarData } from "../../../lib/get-active-car";
+import { getUserShellData } from "../../../lib/get-active-car";
 import { createClient } from "../../../lib/supabase/server";
 import { redirect } from "next/navigation";
 
 export default async function FuelPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const data = await getUserShellData();
 
-  if (!user) {
+  if (!data) {
     redirect("/login");
   }
 
-  const data = await getActiveCarData();
-
-  if (!data?.activeCarId) {
+  if (!data.activeCarId) {
     return (
       <div className="flex items-center justify-center h-full">
         <p className="text-zinc-500">Selecciona un vehículo para ver su bitácora de combustible.</p>
@@ -21,7 +18,7 @@ export default async function FuelPage() {
     );
   }
 
-  // Consulta directa a Supabase en lugar de Prisma
+  const supabase = await createClient();
   const { data: fuelLogs, error } = await supabase
     .from('FuelLog')
     .select('*')

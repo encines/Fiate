@@ -28,7 +28,7 @@ export default function ResponsiveLayout({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-black lg:bg-slate-50 dark:lg:bg-zinc-950 text-zinc-100 lg:text-zinc-900 dark:lg:text-zinc-100 transition-colors">
+    <div className="flex min-h-dvh bg-black lg:bg-slate-50 dark:lg:bg-zinc-950 text-zinc-100 lg:text-zinc-900 dark:lg:text-zinc-100 transition-colors">
       {isSidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"

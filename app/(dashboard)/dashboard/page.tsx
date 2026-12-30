@@ -3,7 +3,11 @@ import { getActiveCarData } from "../../../lib/get-active-car";
 import { redirect } from "next/navigation";
 
 export default async function DashboardPage() {
-  const data = await getActiveCarData();
+  const data = await getActiveCarData({
+    includeTasks: true,
+    includeHistory: true,
+    includeChecks: true,
+  });
 
   if (!data) {
     redirect("/login");

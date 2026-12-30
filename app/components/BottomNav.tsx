@@ -123,7 +123,7 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="no-print fixed inset-x-0 bottom-0 z-50 lg:hidden pointer-events-none"
+      className="no-print fixed inset-x-0 bottom-0 z-50 lg:hidden pointer-events-none select-none"
       style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
     >
       <div className="mx-auto max-w-lg px-4 pointer-events-auto">
@@ -134,7 +134,7 @@ export default function BottomNav() {
               <Link
                 key={tab.href}
                 href={tab.href}
-                className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 transition-colors ${
+                className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 transition-[color,transform] active:scale-95 ${
                   active ? "text-orange-500" : "text-zinc-400"
                 }`}
               >

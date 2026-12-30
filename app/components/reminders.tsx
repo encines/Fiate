@@ -1,5 +1,5 @@
-import { createClient } from "../../lib/supabase/server";
 import AddReminderModal from "./AddReminderModal";
+import PushNotificationsCard from "./PushNotificationsCard";
 import { deleteReminder } from "../actions/deleteReminder";
 
 const formatDate = (date: Date) =>
@@ -10,8 +10,6 @@ interface RemindersProps {
 }
 
 export default async function Reminders({ activeCar }: RemindersProps) {
-  const supabase = await createClient();
-  
   if (!activeCar) {
     return (
       <div className="glass-panel p-12 text-center text-zinc-400">
@@ -20,12 +18,9 @@ export default async function Reminders({ activeCar }: RemindersProps) {
     );
   }
 
-  // Consulta directa a Supabase en lugar de Prisma
-  const { data: reminders } = await supabase
-    .from('Reminder')
-    .select('*')
-    .eq('userCarId', activeCar.id)
-    .order('date', { ascending: true });
+  const reminders = [...(activeCar.reminders || [])].sort(
+    (a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+  );
 
   return (
     <div className="view-shell space-y-6">
@@ -38,6 +33,8 @@ export default async function Reminders({ activeCar }: RemindersProps) {
         </div>
         <AddReminderModal userCarId={activeCar.id} />
       </section>
+
+      <PushNotificationsCard />
 
       {(!reminders || reminders.length === 0) ? (
         <div className="glass-panel p-12 text-center border border-dashed border-zinc-200 dark:border-zinc-800 rounded-[24px]">

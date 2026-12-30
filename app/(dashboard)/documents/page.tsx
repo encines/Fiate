@@ -1,20 +1,16 @@
 import DocumentManager from "../../components/DocumentManager";
-import { getActiveCarData } from "../../../lib/get-active-car";
+import { getUserShellData } from "../../../lib/get-active-car";
 import { createClient } from "../../../lib/supabase/server";
-import { getSignedUrl } from "../../../lib/supabase";
 import { redirect } from "next/navigation";
 
 export default async function DocumentsPage() {
-  const supabase = await createClient();
-  const { data: { user: sbUser } } = await supabase.auth.getUser();
+  const data = await getUserShellData();
 
-  if (!sbUser) {
+  if (!data) {
     redirect("/login");
   }
 
-  const data = await getActiveCarData();
-
-  if (!data?.activeCarId) {
+  if (!data.activeCarId) {
     return (
       <div className="flex items-center justify-center h-full">
         <p className="text-zinc-500">Selecciona un vehículo para gestionar sus documentos.</p>
@@ -22,7 +18,7 @@ export default async function DocumentsPage() {
     );
   }
 
-  // Consulta directa a Supabase en lugar de Prisma
+  const supabase = await createClient();
   const { data: rawDocuments, error: docsError } = await supabase
     .from('CarDocument')
     .select('*')
@@ -33,38 +29,67 @@ export default async function DocumentsPage() {
     console.error("Error cargando documentos:", docsError);
   }
 
-  // Procesamos los documentos para generar Signed URLs
-  const documents = await Promise.all((rawDocuments || []).map(async (doc) => {
-    let urls: string[] = [];
+  // Recolectar todas las rutas de Storage para firmarlas en 1 sola llamada batch
+  const allStoragePaths: string[] = [];
+  const parsedDocs = (rawDocuments || []).map((doc) => {
+    let entries: string[] = [];
     try {
-      const paths = JSON.parse(doc.imageUrl || "[]");
-      if (Array.isArray(paths)) {
-        const results = await Promise.all(paths.map(path => getSignedUrl(path)));
-        const validUrls: string[] = [];
-        results.forEach(r => {
-          if (typeof r === 'string') validUrls.push(r);
-        });
-        urls = validUrls;
-      } else if (typeof paths === 'string' && paths.startsWith('data:image')) {
-        urls = [paths];
+      const parsed = JSON.parse(doc.imageUrl || "[]");
+      if (Array.isArray(parsed)) {
+        entries = parsed.filter((p): p is string => typeof p === "string" && Boolean(p));
+      } else if (typeof parsed === "string" && parsed) {
+        entries = [parsed];
       }
-    } catch (e) {
-      if (doc.imageUrl?.startsWith('data:image')) {
-        urls = [doc.imageUrl];
+    } catch {
+      if (typeof doc.imageUrl === "string" && doc.imageUrl) {
+        entries = [doc.imageUrl];
       }
     }
 
+    for (const entry of entries) {
+      if (!entry.startsWith("data:") && !entry.startsWith("http")) {
+        allStoragePaths.push(entry);
+      }
+    }
+
+    return { doc, entries };
+  });
+
+  const signedMap = new Map<string, string>();
+  const uniquePaths = Array.from(new Set(allStoragePaths));
+  if (uniquePaths.length > 0) {
+    const { data: signedList } = await supabase.storage
+      .from("documents")
+      .createSignedUrls(uniquePaths, 3600);
+    if (signedList) {
+      for (const item of signedList) {
+        if (item.path && item.signedUrl) {
+          signedMap.set(item.path, item.signedUrl);
+        }
+      }
+    }
+  }
+
+  const documents = parsedDocs.map(({ doc, entries }) => {
+    const urls = entries
+      .map((entry) =>
+        entry.startsWith("data:") || entry.startsWith("http")
+          ? entry
+          : signedMap.get(entry) || null,
+      )
+      .filter((u): u is string => Boolean(u));
+
     return {
       ...doc,
-      displayUrls: urls.filter(Boolean) as string[]
+      displayUrls: urls,
     };
-  }));
+  });
 
   return (
     <div className="p-8">
-      <DocumentManager 
-        documents={documents as any} 
-        activeCarId={data.activeCarId} 
+      <DocumentManager
+        documents={documents as any}
+        activeCarId={data.activeCarId}
         userPlan={data.user?.plan || "STANDARD"}
       />
     </div>

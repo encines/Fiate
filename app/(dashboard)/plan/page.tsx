@@ -1,21 +1,19 @@
-import { createClient } from "../../../lib/supabase/server";
 import MaintenancePlanTable from "../../components/MaintenancePlanTable";
 import { getActiveCarData } from "../../../lib/get-active-car";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export default async function PlanPage() {
-  const supabase = await createClient();
-  const { data: { user: authUser } } = await supabase.auth.getUser();
+  const data = await getActiveCarData({
+    includeTasks: true,
+    includeHistory: true,
+    includeChecks: true,
+  });
 
-  if (!authUser) {
+  if (!data) {
     redirect("/login");
   }
-
-  // Obtenemos los datos del coche activo usando nuestra utilidad de Supabase
-  const data = await getActiveCarData();
   
-  if (!data?.activeCarId) {
+  if (!data.activeCar) {
     return (
       <>
         <div className="mb-6">

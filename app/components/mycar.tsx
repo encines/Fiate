@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { createClient } from "../../lib/supabase/server";
+import { getAuthUser } from "../../lib/get-active-car";
 import EditVehicleModal from "./EditVehicleModal";
 import AddVehicleModal from "./AddVehicleModal";
 import UpdateMileageModal from "./UpdateMileageModal";
@@ -9,15 +10,14 @@ interface MyCarProps {
 }
 
 export default async function MyCar({ car }: MyCarProps) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
 
   if (!user?.email) {
     return <div className="p-8 text-zinc-900 dark:text-white">Sesión no válida o expirada. Por favor inicia sesión nuevamente.</div>;
   }
 
   if (!car) {
-    // Consulta directa a Supabase en lugar de Prisma
+    const supabase = await createClient();
     const { data: catalogCars } = await supabase
       .from('CatalogCar')
       .select(`
