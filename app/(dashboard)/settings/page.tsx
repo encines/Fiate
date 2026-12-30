@@ -11,7 +11,7 @@ export default async function SettingsPage() {
   }
 
   return (
-    <div className="mobile-shell lg:max-w-none lg:p-0">
+    <div className="mx-auto w-full max-w-lg px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-2 lg:mx-0 lg:max-w-none lg:p-0">
       <MobileBackHeader title="Configuración" />
       <Settings
         cars={data.cars || []}

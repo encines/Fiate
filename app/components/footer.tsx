@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
 import { LEGAL_ROUTES, SUPPORT_EMAIL } from "@/lib/legal-routes";
@@ -8,8 +6,8 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="relative overflow-hidden border-t border-zinc-200/80 bg-zinc-50 pb-12 pt-20 transition-colors dark:border-white/[0.06] dark:bg-[#070707]">
-      <div className="relative z-10 mx-auto max-w-6xl px-6 sm:px-8">
+    <footer className="relative overflow-hidden border-t border-zinc-200/70 bg-white pb-12 pt-16 transition-colors dark:border-zinc-800/70 dark:bg-[#09090b]">
+      <div className="relative z-10 mx-auto max-w-5xl px-6 sm:px-8">
         <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="space-y-5">
             <Link href="/" className="inline-flex items-center gap-2.5">
@@ -25,7 +23,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-zinc-500">
-              El cuidado de tu auto, elevado a experiencia.
+              Tu auto, en orden.
             </p>
           </div>
 

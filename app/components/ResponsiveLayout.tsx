@@ -1,8 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import BottomNav from "./BottomNav";
+
+const PAGE_TITLES: Record<string, string> = {
+  "/dashboard": "Inicio",
+  "/mycar": "Mi auto",
+  "/plan": "Plan de Mantenimiento",
+  "/services": "Historial de Servicios",
+  "/reminders": "Recordatorios",
+  "/documents": "Documentos",
+  "/fuel": "Combustible",
+  "/settings": "Configuración",
+  "/pricing": "Mejorar Plan",
+  "/more": "Más",
+};
 
 const SiderBar = dynamic(() => import("./sidebar"), { ssr: false });
 
@@ -25,8 +39,13 @@ export default function ResponsiveLayout({
   userEmail,
   userPlan,
 }: ResponsiveLayoutProps) {
+  const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
+  const sectionTitle =
+    Object.entries(PAGE_TITLES).find(([prefix]) =>
+      pathname.startsWith(prefix),
+    )?.[1] ?? "Panel";
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
@@ -64,26 +83,12 @@ export default function ResponsiveLayout({
       </div>
 
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
-        {/* Desktop header only */}
-        <header className="no-print sticky top-0 z-30 hidden lg:block border-b border-zinc-200 dark:border-zinc-700/80 bg-white/95 dark:bg-zinc-950/95 px-4 py-4 sm:px-6 transition-colors">
+        {/* Desktop header only — sin logo duplicado, con título dinámico de sección */}
+        <header className="no-print sticky top-0 z-30 hidden lg:block border-b border-zinc-200 dark:border-zinc-800/80 bg-white/95 dark:bg-zinc-950/95 px-6 py-3.5 transition-colors">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <img
-                  src="/app-icon.png"
-                  alt="Fiate Logo"
-                  className="h-7 w-7 rounded-md object-cover"
-                />
-                <div className="flex flex-col">
-                  <h1 className="text-[10px] font-bold text-orange-500 uppercase tracking-[0.2em] leading-none">
-                    Fiate
-                  </h1>
-                  <span className="text-sm font-semibold text-zinc-900 dark:text-white">
-                    Dashboard
-                  </span>
-                </div>
-              </div>
-            </div>
+            <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-white">
+              {sectionTitle}
+            </h2>
 
             <div className="flex items-center gap-4">
               <div className="hidden sm:flex items-center gap-2">

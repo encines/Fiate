@@ -130,7 +130,7 @@ export default function MoreMenu({
   const isPro = userPlan === "PRO";
 
   return (
-    <div className="mobile-shell space-y-4 text-zinc-100 lg:mx-auto lg:max-w-[1320px] lg:p-8 lg:text-zinc-900 dark:lg:text-zinc-100">
+    <div className="mx-auto w-full max-w-lg px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-2 space-y-4 text-zinc-100 lg:mx-auto lg:max-w-[1320px] lg:p-8 lg:text-zinc-900 dark:lg:text-zinc-100">
       <div className="flex items-start justify-between pt-1 lg:hidden">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white">Más</h1>

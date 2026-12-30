@@ -31,7 +31,7 @@ export default async function FuelPage() {
   }
 
   return (
-    <div className="mobile-shell lg:max-w-none lg:p-8">
+    <div className="mx-auto w-full max-w-lg px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-2 lg:mx-0 lg:max-w-none lg:p-8">
       <MobileBackHeader title="Combustible" />
       <FuelTracker fuelLogs={(fuelLogs || []) as any} activeCarId={data.activeCarId} />
     </div>

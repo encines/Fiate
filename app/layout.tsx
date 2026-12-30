@@ -15,6 +15,29 @@ export const metadata: Metadata = {
   title: "Fiate — Tu auto, en orden",
   description:
     "Organiza mantenimiento, kilometraje, combustible y documentos de tu vehículo. Empieza gratis.",
+  openGraph: {
+    type: "website",
+    locale: "es_MX",
+    siteName: "Fiate",
+    title: "Fiate — Tu auto, en orden",
+    description:
+      "Organiza mantenimiento, kilometraje, combustible y documentos de tu vehículo en una sola app.",
+    images: [
+      {
+        url: "/icons/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "Fiate",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Fiate — Tu auto, en orden",
+    description:
+      "Organiza mantenimiento, kilometraje, combustible y documentos de tu vehículo.",
+    images: ["/icons/icon-512.png"],
+  },
   appleWebApp: {
     capable: true,
     title: "Fiate",
