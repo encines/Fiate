@@ -10,7 +10,13 @@ const outfit = Outfit({
   subsets: ["latin"],
 });
 
+const appUrl =
+  process.env.NEXT_PUBLIC_APP_URL && process.env.NEXT_PUBLIC_APP_URL.startsWith("http")
+    ? process.env.NEXT_PUBLIC_APP_URL
+    : "https://fiate.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   applicationName: "Fiate",
   title: "Fiate — Tu auto, en orden",
   description:

@@ -16,7 +16,17 @@ export async function deleteService(serviceId: string) {
       .eq('id', serviceId)
       .single();
 
-    if (fetchError || !service || (service.UserCar as any).userId !== sbUser.id) {
+    if (fetchError || !service) {
+      return { error: "Registro no encontrado o no autorizado" };
+    }
+
+    const userCar = service.UserCar as unknown as
+      | { userId?: string }
+      | { userId?: string }[]
+      | null;
+    const owner = Array.isArray(userCar) ? userCar[0] : userCar;
+
+    if (owner?.userId !== sbUser.id) {
       return { error: "Registro no encontrado o no autorizado" };
     }
 

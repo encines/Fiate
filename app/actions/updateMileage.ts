@@ -29,16 +29,6 @@ export async function updateMileage(prevState: any, formData: FormData) {
       return { error: ownership.error };
     }
 
-    const { data: userCar, error: fetchError } = await supabase
-      .from('UserCar')
-      .select('id, currentKm')
-      .eq('id', userCarId)
-      .single();
-
-    if (fetchError || !userCar) {
-      return { error: "Vehículo no encontrado." };
-    }
-
     const { error: updateError } = await supabase
       .from('UserCar')
       .update({ currentKm: newKm })
