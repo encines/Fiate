@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { createClient } from "./supabase/server";
 import { cache } from "react";
+import { getCachedBatchSignedUrls } from "./signed-url-cache";
 
 export interface UserCarSummary {
   id: string;
@@ -37,45 +38,45 @@ export interface ActiveCarFetchOptions {
   includeFuelLogs?: boolean;
 }
 
+export interface AuthUserInfo {
+  id: string;
+  email: string;
+  user_metadata: Record<string, any>;
+}
+
 /**
- * Deduplica supabase.auth.getUser() durante todo el ciclo de vida del request.
+ * Valida la sesión usando getClaims() (verificación JWT local con JWKS, ~1ms)
+ * con fallback a getUser() si es necesario, deduplicado por request.
  */
-export const getAuthUser = cache(async () => {
+export const getAuthUser = cache(async (): Promise<AuthUserInfo | null> => {
   const supabase = await createClient();
+
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims as Record<string, any> | undefined;
+
+  if (!claimsError && claims?.sub) {
+    return {
+      id: String(claims.sub),
+      email: typeof claims.email === "string" ? claims.email : "",
+      user_metadata:
+        claims.user_metadata && typeof claims.user_metadata === "object"
+          ? claims.user_metadata
+          : {},
+    };
+  }
+
   const {
     data: { user },
     error,
   } = await supabase.auth.getUser();
   if (error || !user) return null;
-  return user;
+
+  return {
+    id: user.id,
+    email: user.email || "",
+    user_metadata: user.user_metadata || {},
+  };
 });
-
-/**
- * Firma en lote (1 sola llamada HTTP por bucket) múltiples rutas de Storage.
- */
-async function batchSignUrls(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  bucket: string,
-  paths: string[],
-  expiresIn = 3600,
-): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
-  const uniquePaths = Array.from(new Set(paths.filter(Boolean)));
-  if (uniquePaths.length === 0) return map;
-
-  const { data } = await supabase.storage
-    .from(bucket)
-    .createSignedUrls(uniquePaths, expiresIn);
-
-  if (data) {
-    for (const item of data) {
-      if (item.path && item.signedUrl) {
-        map.set(item.path, item.signedUrl);
-      }
-    }
-  }
-  return map;
-}
 
 function extractFirstPath(raw: string | null | undefined): {
   bucket: "documents" | "vehicles" | null;
@@ -98,12 +99,33 @@ function extractFirstPath(raw: string | null | undefined): {
   return { bucket: "vehicles", path: raw };
 }
 
+function buildCarSelect(opts: ActiveCarFetchOptions) {
+  const selectParts = [
+    "*",
+    `catalogCar:CatalogCar (
+      year,
+      model:CarModel (
+        name,
+        brand:Brand ( name )
+      )
+    )`,
+  ];
+
+  if (opts.includeTasks) selectParts.push("tasks:MaintenanceTask (*)");
+  if (opts.includeHistory) selectParts.push("history:ServiceHistory (*)");
+  if (opts.includeReminders) selectParts.push("reminders:Reminder (*)");
+  if (opts.includeChecks) selectParts.push("maintenanceChecks:MaintenanceCheck (*)");
+  if (opts.includeDocuments) selectParts.push("documents:CarDocument (*)");
+  if (opts.includeFuelLogs) selectParts.push("fuelLogs:FuelLog (*)");
+
+  return selectParts.join(",\n");
+}
+
 /**
  * Carga ligera compartida por el Layout y páginas que solo requieren usuario + lista de autos.
- * Evita traer las 6 tablas hijas cuando no se necesitan.
  */
 export const getUserShellData = cache(async () => {
-  const authUser = await getAuthUser();
+  const [authUser, cookieStore] = await Promise.all([getAuthUser(), cookies()]);
   if (!authUser) return null;
 
   const supabase = await createClient();
@@ -151,7 +173,6 @@ export const getUserShellData = cache(async () => {
 
   if (!user) return null;
 
-  const cookieStore = await cookies();
   const activeCarIdFromCookie = cookieStore.get("fiate_active_car")?.value;
 
   const userWithCars = user as unknown as UserWithCars;
@@ -159,7 +180,7 @@ export const getUserShellData = cache(async () => {
   const cookieCarExists = cars.some((c) => c.id === activeCarIdFromCookie);
   const targetCarId = cookieCarExists ? activeCarIdFromCookie : cars[0]?.id || null;
 
-  // Firmar imágenes de autos en lote (en paralelo por bucket)
+  // Firmar imágenes de autos con caché de 45 min (0 llamadas HTTP en navegaciones repetidas)
   const docPaths: string[] = [];
   const vehiclePaths: string[] = [];
   for (const c of cars) {
@@ -172,8 +193,8 @@ export const getUserShellData = cache(async () => {
   }
 
   const [docUrlMap, vehicleUrlMap] = await Promise.all([
-    batchSignUrls(supabase, "documents", docPaths),
-    batchSignUrls(supabase, "vehicles", vehiclePaths),
+    getCachedBatchSignedUrls(supabase, "documents", docPaths),
+    getCachedBatchSignedUrls(supabase, "vehicles", vehiclePaths),
   ]);
 
   const processedCars = cars.map((c: UserCarSummary) => {
@@ -219,12 +240,10 @@ export const getUserShellData = cache(async () => {
 
 /**
  * Obtiene el auto activo seleccionando únicamente las relaciones requeridas por la vista.
- * Si se llama sin argumentos, mantiene compatibilidad cargando todo.
+ * Cuando la cookie fiate_active_car ya está presente, lanza la consulta del auto EN PARALELO
+ * con getUserShellData() para reducir a 1 solo roundtrip de base de datos.
  */
 export async function getActiveCarData(options?: ActiveCarFetchOptions) {
-  const shell = await getUserShellData();
-  if (!shell) return null;
-
   const opts: ActiveCarFetchOptions = options ?? {
     includeTasks: true,
     includeHistory: true,
@@ -235,44 +254,43 @@ export async function getActiveCarData(options?: ActiveCarFetchOptions) {
     includeFuelLogs: true,
   };
 
+  const [cookieStore, supabase] = await Promise.all([cookies(), createClient()]);
+  const cookieCarId = cookieStore.get("fiate_active_car")?.value || null;
+  const selectQuery = buildCarSelect(opts);
+
+  // Ejecutar shell y consulta del auto en paralelo si ya conocemos el ID desde la cookie
+  const [shell, prefetchedCarRes] = await Promise.all([
+    getUserShellData(),
+    cookieCarId
+      ? supabase
+          .from("UserCar")
+          .select(selectQuery)
+          .eq("id", cookieCarId)
+          .single()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  if (!shell) return null;
+
   let activeCar: Record<string, any> | null = null;
 
   if (shell.activeCarId) {
-    const supabase = await createClient();
-
-    const selectParts = [
-      "*",
-      `catalogCar:CatalogCar (
-        year,
-        model:CarModel (
-          name,
-          brand:Brand ( name )
-        )
-      )`,
-    ];
-
-    if (opts.includeTasks) selectParts.push("tasks:MaintenanceTask (*)");
-    if (opts.includeHistory) selectParts.push("history:ServiceHistory (*)");
-    if (opts.includeReminders) selectParts.push("reminders:Reminder (*)");
-    if (opts.includeChecks) selectParts.push("maintenanceChecks:MaintenanceCheck (*)");
-    if (opts.includeDocuments) selectParts.push("documents:CarDocument (*)");
-    if (opts.includeFuelLogs) selectParts.push("fuelLogs:FuelLog (*)");
-
-    const { data } = await supabase
-      .from("UserCar")
-      .select(selectParts.join(",\n"))
-      .eq("id", shell.activeCarId)
-      .single();
-
-    activeCar = data as Record<string, any> | null;
+    if (cookieCarId && shell.activeCarId === cookieCarId && prefetchedCarRes.data) {
+      activeCar = prefetchedCarRes.data as Record<string, any>;
+    } else {
+      const { data } = await supabase
+        .from("UserCar")
+        .select(selectQuery)
+        .eq("id", shell.activeCarId)
+        .single();
+      activeCar = data as Record<string, any> | null;
+    }
 
     if (activeCar) {
-      // Reutilizar la URL ya firmada en getUserShellData (cero llamadas extra a Storage)
       if (shell.activeCarImageUrl) {
         activeCar.imageUrl = shell.activeCarImageUrl;
       }
 
-      // Firmar fotos del historial de servicios en 1 sola llamada batch (solo cuando se solicite)
       if (opts.signHistoryImages && Array.isArray(activeCar.history)) {
         const historyPaths: string[] = [];
         const pathByIndex = new Map<number, string>();
@@ -292,7 +310,11 @@ export async function getActiveCarData(options?: ActiveCarFetchOptions) {
         });
 
         if (historyPaths.length > 0) {
-          const signedMap = await batchSignUrls(supabase, "documents", historyPaths);
+          const signedMap = await getCachedBatchSignedUrls(
+            supabase,
+            "documents",
+            historyPaths,
+          );
           activeCar.history = activeCar.history.map((h: any, idx: number) => {
             const path = pathByIndex.get(idx);
             if (path && signedMap.has(path)) {

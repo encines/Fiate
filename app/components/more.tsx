@@ -175,6 +175,7 @@ export default function MoreMenu({
           <Link
             key={item.href}
             href={item.href}
+            prefetch={true}
             className={`flex items-center gap-4 px-4 py-4 transition-colors hover:bg-zinc-800/60 lg:hover:bg-zinc-50 dark:lg:hover:bg-zinc-800/40 ${
               index > 0 ? "border-t border-zinc-800/80 lg:border-zinc-200 dark:lg:border-zinc-800" : ""
             }`}

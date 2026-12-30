@@ -1,6 +1,7 @@
 import DocumentManager from "../../components/DocumentManager";
 import { getUserShellData } from "../../../lib/get-active-car";
 import { createClient } from "../../../lib/supabase/server";
+import { getCachedBatchSignedUrls } from "../../../lib/signed-url-cache";
 import { redirect } from "next/navigation";
 
 export default async function DocumentsPage() {
@@ -55,20 +56,11 @@ export default async function DocumentsPage() {
     return { doc, entries };
   });
 
-  const signedMap = new Map<string, string>();
-  const uniquePaths = Array.from(new Set(allStoragePaths));
-  if (uniquePaths.length > 0) {
-    const { data: signedList } = await supabase.storage
-      .from("documents")
-      .createSignedUrls(uniquePaths, 3600);
-    if (signedList) {
-      for (const item of signedList) {
-        if (item.path && item.signedUrl) {
-          signedMap.set(item.path, item.signedUrl);
-        }
-      }
-    }
-  }
+  const signedMap = await getCachedBatchSignedUrls(
+    supabase,
+    "documents",
+    allStoragePaths,
+  );
 
   const documents = parsedDocs.map(({ doc, entries }) => {
     const urls = entries

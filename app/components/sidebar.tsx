@@ -114,6 +114,7 @@ export default function SiderBar({ cars = [], activeCarId = null, catalogCars = 
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      prefetch={true}
                       onClick={onClose}
                       className={`flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all group ${
                         isActive

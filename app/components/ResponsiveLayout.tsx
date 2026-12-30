@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import BottomNav from "./BottomNav";
 
@@ -26,6 +26,15 @@ export default function ResponsiveLayout({
   userPlan,
 }: ResponsiveLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   return (
     <div className="flex min-h-dvh bg-black lg:bg-slate-50 dark:lg:bg-zinc-950 text-zinc-100 lg:text-zinc-900 dark:lg:text-zinc-100 transition-colors">
@@ -36,7 +45,7 @@ export default function ResponsiveLayout({
         />
       )}
 
-      {/* Sidebar — desktop only (hidden drawer unused on mobile; bottom nav replaces it) */}
+      {/* Sidebar — desktop only (no se descarga ni monta el bundle en iPhone/móvil) */}
       <div
         className={`
         no-print fixed inset-y-0 left-0 z-[100] w-64 h-[100dvh] transform transition-transform duration-300 ease-in-out
@@ -44,12 +53,14 @@ export default function ResponsiveLayout({
         ${isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
       `}
       >
-        <SiderBar
-          cars={cars}
-          activeCarId={activeCarId}
-          catalogCars={catalogCars}
-          onClose={() => setIsSidebarOpen(false)}
-        />
+        {isDesktop && (
+          <SiderBar
+            cars={cars}
+            activeCarId={activeCarId}
+            catalogCars={catalogCars}
+            onClose={() => setIsSidebarOpen(false)}
+          />
+        )}
       </div>
 
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
