@@ -38,8 +38,24 @@ export default function DocumentManager({
     if (state?.success) {
       setIsOpen(false);
       setPreviews([]);
+      toast.success("Documento guardado correctamente.");
+    }
+    if (state?.error) {
+      toast.error(state.error);
     }
   }, [state]);
+
+  useEffect(() => {
+    if (!isOpen && !showLightbox) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowLightbox(null);
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, showLightbox]);
 
   const compressImage = (file: File): Promise<string> => {
     return new Promise((resolve) => {
@@ -82,9 +98,9 @@ export default function DocumentManager({
 
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    
-    if (!isPro && files.length > 0) {
-      toast.info("El plan Estándar solo permite 1 foto por documento. ¡Pásate a PRO para subir fotos ilimitadas!");
+
+    if (!isPro && previews.length + files.length > 1) {
+      toast.info("El plan Estándar permite hasta 1 foto por documento. ¡Pásate a PRO para subir fotos ilimitadas!");
       e.target.value = "";
       return;
     }
@@ -190,8 +206,18 @@ export default function DocumentManager({
       </div>
 
       {isOpen && mounted && createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-label="Nuevo documento">
-          <div className="w-full max-w-lg rounded-[40px] border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-8 shadow-2xl animate-in fade-in zoom-in duration-300">
+        <div
+          className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-md sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Nuevo documento"
+          onClick={() => setIsOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-t-3xl sm:rounded-[40px] border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 sm:p-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-8 shadow-2xl max-h-[92dvh] overflow-y-auto animate-in fade-in zoom-in duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700 sm:hidden" />
             <div className="flex justify-between items-center mb-8">
               <div>
                 <h3 className="text-2xl font-black text-zinc-900 dark:text-white tracking-tight">Nuevo Documento</h3>
@@ -246,7 +272,7 @@ export default function DocumentManager({
                       </button>
                     </div>
                   ))}
-                  {isPro && (
+                  {(isPro || previews.length < 1) && (
                     <label className="h-20 w-20 rounded-2xl border-2 border-dashed border-zinc-200 dark:border-zinc-800 flex flex-col items-center justify-center gap-1 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors">
                       <svg className="text-zinc-400" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"/></svg>
                       <span className="text-[8px] font-black text-zinc-400">SUBIR</span>

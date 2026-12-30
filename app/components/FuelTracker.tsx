@@ -58,13 +58,13 @@ export default function FuelTracker({
 
   return (
     <div className="space-y-8">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white lg:text-zinc-900 dark:lg:text-white">
           Bitácora de Combustible
         </h1>
         <button
           onClick={() => setIsOpen(true)}
-          className="rounded-xl bg-orange-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-400 transition-all active:scale-95"
+          className="w-full sm:w-auto rounded-2xl bg-orange-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-400 transition-all active:scale-95"
         >
           + Registrar Carga
         </button>
@@ -200,12 +200,17 @@ export default function FuelTracker({
       {isOpen &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Nueva carga de gasolina"
+            onClick={() => setIsOpen(false)}
           >
-            <div className="w-full max-w-md rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 shadow-2xl">
+            <div
+              className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-8 shadow-2xl max-h-[90dvh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700 sm:hidden" />
               <h3 className="text-xl font-bold text-zinc-900 dark:text-white mb-6">
                 Nueva Carga de Gasolina
               </h3>
@@ -230,6 +235,7 @@ export default function FuelTracker({
                     </label>
                     <input
                       type="number"
+                      inputMode="numeric"
                       name="km"
                       required
                       placeholder="Ej: 50200"
@@ -242,6 +248,7 @@ export default function FuelTracker({
                     </label>
                     <input
                       type="number"
+                      inputMode="decimal"
                       step="0.01"
                       name="liters"
                       required
@@ -255,6 +262,7 @@ export default function FuelTracker({
                     </label>
                     <input
                       type="number"
+                      inputMode="decimal"
                       step="0.01"
                       name="totalCost"
                       required

@@ -1,4 +1,5 @@
 import FuelTracker from "../../components/FuelTracker";
+import MobileBackHeader from "../../components/MobileBackHeader";
 import { getUserShellData } from "../../../lib/get-active-car";
 import { createClient } from "../../../lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -30,7 +31,8 @@ export default async function FuelPage() {
   }
 
   return (
-    <div className="p-8">
+    <div className="mobile-shell lg:max-w-none lg:p-8">
+      <MobileBackHeader title="Combustible" />
       <FuelTracker fuelLogs={(fuelLogs || []) as any} activeCarId={data.activeCarId} />
     </div>
   );

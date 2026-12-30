@@ -1,4 +1,5 @@
 import { createCheckoutSession } from "../../actions/createCheckoutSession";
+import MobileBackHeader from "../../components/MobileBackHeader";
 import { getUserShellData } from "../../../lib/get-active-car";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -11,7 +12,10 @@ export default async function PricingPage() {
   const isPro = data.user.plan === "PRO";
 
   return (
-    <div className="min-h-[calc(100vh-120px)] bg-slate-50 dark:bg-zinc-950 py-20 px-4 transition-colors">
+    <div className="min-h-[calc(100dvh-120px)] bg-black lg:bg-slate-50 dark:lg:bg-zinc-950 pt-[calc(1rem+env(safe-area-inset-top))] pb-12 lg:py-20 px-4 transition-colors">
+      <div className="mx-auto max-w-lg lg:hidden">
+        <MobileBackHeader title="Plan PRO" />
+      </div>
       <div className="max-w-5xl mx-auto text-center space-y-4 mb-16">
         <h1 className="text-4xl sm:text-6xl font-black text-zinc-900 dark:text-white tracking-tight">
           Elige tu plan de <span className="text-orange-500">Fiate</span>

@@ -1,4 +1,5 @@
 import MyCar from "../../components/mycar";
+import MobileBackHeader from "../../components/MobileBackHeader";
 import { getActiveCarData } from "../../../lib/get-active-car";
 import { redirect } from "next/navigation";
 
@@ -13,5 +14,10 @@ export default async function MyCarPage() {
     redirect("/login");
   }
 
-  return <MyCar car={data.activeCar} />;
+  return (
+    <div className="mobile-shell lg:max-w-none lg:p-0">
+      <MobileBackHeader title="Mi auto" />
+      <MyCar car={data.activeCar} />
+    </div>
+  );
 }

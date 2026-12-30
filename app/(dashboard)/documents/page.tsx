@@ -1,4 +1,5 @@
 import DocumentManager from "../../components/DocumentManager";
+import MobileBackHeader from "../../components/MobileBackHeader";
 import { getUserShellData } from "../../../lib/get-active-car";
 import { createClient } from "../../../lib/supabase/server";
 import { getCachedBatchSignedUrls } from "../../../lib/signed-url-cache";
@@ -78,7 +79,8 @@ export default async function DocumentsPage() {
   });
 
   return (
-    <div className="p-8">
+    <div className="mobile-shell lg:max-w-none lg:p-8">
+      <MobileBackHeader title="Documentos" />
       <DocumentManager
         documents={documents as any}
         activeCarId={data.activeCarId}

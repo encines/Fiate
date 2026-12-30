@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { markServiceDone } from "../actions/markServiceDone";
 import { discoverMaintenancePlan } from "../actions/discoverMaintenancePlan";
 import { updateTaskFrequency } from "../actions/updateTaskFrequency";
@@ -39,6 +39,39 @@ export default function MaintenancePlanTable({
 }: MaintenancePlanTableProps) {
   const isPro = userPlan === "PRO";
   const [isPending, startTransition] = useTransition();
+  const [mobileView, setMobileView] = useState<"cards" | "table">("cards");
+  const [optimisticHistory, toggleOptimisticCheck] = useOptimistic(
+    history,
+    (
+      currentHistory: History[],
+      action: { taskId: string; kmMilestone: number },
+    ) => {
+      const exists = currentHistory.some(
+        (h) =>
+          h.taskId === action.taskId &&
+          (h.kmMilestone === action.kmMilestone ||
+            h.kmAtService === action.kmMilestone),
+      );
+      if (exists) {
+        return currentHistory.filter(
+          (h) =>
+            !(
+              h.taskId === action.taskId &&
+              (h.kmMilestone === action.kmMilestone ||
+                h.kmAtService === action.kmMilestone)
+            ),
+        );
+      }
+      return [
+        ...currentHistory,
+        {
+          id: `opt-${action.taskId}-${action.kmMilestone}`,
+          taskId: action.taskId,
+          kmMilestone: action.kmMilestone,
+        },
+      ];
+    },
+  );
   const [editingTask, setEditingTask] = useState<{
     id: string;
     name: string;
@@ -58,6 +91,7 @@ export default function MaintenancePlanTable({
 
   const handleCellClick = (taskId: string, kmMilestone: number) => {
     startTransition(async () => {
+      toggleOptimisticCheck({ taskId, kmMilestone });
       await markServiceDone(userCarId, taskId, kmMilestone);
     });
   };
@@ -234,7 +268,156 @@ export default function MaintenancePlanTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto pb-4 custom-scrollbar">
+      {/* Selector de vista solo móvil: Tarjetas vs Tabla */}
+      {tasks.length > 0 && (
+        <div className="mb-4 flex items-center justify-between gap-2 lg:hidden">
+          <span className="text-xs font-medium text-zinc-500">
+            Actual: <strong className="text-zinc-200">{currentKm.toLocaleString()} km</strong>
+          </span>
+          <div className="inline-flex rounded-xl border border-zinc-800 bg-zinc-950 p-1 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setMobileView("cards")}
+              className={`rounded-lg px-3 py-1 transition-colors ${
+                mobileView === "cards"
+                  ? "bg-orange-500 text-white"
+                  : "text-zinc-400"
+              }`}
+            >
+              Tarjetas
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileView("table")}
+              className={`rounded-lg px-3 py-1 transition-colors ${
+                mobileView === "table"
+                  ? "bg-orange-500 text-white"
+                  : "text-zinc-400"
+              }`}
+            >
+              Tabla
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Vista móvil de Tarjetas */}
+      {tasks.length > 0 && mobileView === "cards" && (
+        <div className="space-y-3 lg:hidden">
+          {tasks
+            .filter((t) => t.frequencyKm)
+            .map((task) => {
+              const requiredMilestones = columns.filter(
+                (km) => km % task.frequencyKm! === 0,
+              );
+              const nextPending = requiredMilestones.find(
+                (km) =>
+                  !optimisticHistory.some(
+                    (h) =>
+                      h.taskId === task.id &&
+                      (h.kmMilestone === km || h.kmAtService === km),
+                  ),
+              );
+              const isOverdue =
+                nextPending !== undefined && currentKm >= nextPending;
+
+              return (
+                <div
+                  key={task.id}
+                  className="rounded-2xl border border-zinc-800/80 bg-zinc-950/70 p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-white leading-snug">
+                        {task.name}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-zinc-500">
+                        Cada {task.frequencyKm!.toLocaleString()} km
+                        {nextPending !== undefined && (
+                          <>
+                            {" · "}
+                            <span
+                              className={
+                                isOverdue
+                                  ? "font-semibold text-rose-400"
+                                  : "text-zinc-400"
+                              }
+                            >
+                              {isOverdue
+                                ? `Pendiente (${nextPending / 1000}k)`
+                                : `Próximo: ${nextPending / 1000}k`}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingTask({
+                          id: task.id,
+                          name: task.name,
+                          frequency: task.frequencyKm || 10000,
+                        })
+                      }
+                      aria-label={`Editar ${task.name}`}
+                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {requiredMilestones.map((km) => {
+                      const isDone = optimisticHistory.some(
+                        (h) =>
+                          h.taskId === task.id &&
+                          (h.kmMilestone === km || h.kmAtService === km),
+                      );
+                      const isPastDue = currentKm >= km;
+                      return (
+                        <button
+                          key={km}
+                          type="button"
+                          onClick={() => handleCellClick(task.id, km)}
+                          className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold active:scale-95 transition-all ${
+                            isDone
+                              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
+                              : isPastDue
+                                ? "border-rose-500/40 bg-rose-500/15 text-rose-400"
+                                : "border-zinc-800 bg-zinc-900 text-zinc-400"
+                          }`}
+                        >
+                          <span>{isDone ? "✓" : isPastDue ? "!" : "○"}</span>
+                          <span>{km / 1000}k</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+      )}
+
+      <div
+        className={`overflow-x-auto pb-4 custom-scrollbar ${
+          mobileView === "cards" ? "hidden lg:block" : "block"
+        }`}
+      >
         {tasks.length === 0 ? (
           <div className="p-12 text-center text-zinc-600 dark:text-zinc-500 border-2 border-dashed border-zinc-300 dark:border-zinc-800 rounded-2xl">
             <p className="mb-4">
@@ -305,7 +488,7 @@ export default function MaintenancePlanTable({
                     {columns.map((km) => {
                       const isRequired = km % task.frequencyKm! === 0;
                       const isPastDue = currentKm >= km;
-                      const isDone = history.some(
+                      const isDone = optimisticHistory.some(
                         (h) =>
                           h.taskId === task.id &&
                           (h.kmMilestone === km || h.kmAtService === km),

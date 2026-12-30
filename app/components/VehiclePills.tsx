@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { setActiveCar } from "../actions/setActiveCar";
 import { SimplifiedCar } from "../../lib/types";
 
@@ -11,7 +11,8 @@ interface VehiclePillsProps {
 
 export default function VehiclePills({ cars, activeCarId }: VehiclePillsProps) {
   const [isPending, startTransition] = useTransition();
-  const currentId = activeCarId || cars[0]?.id || null;
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const currentId = pendingId || activeCarId || cars[0]?.id || null;
 
   if (cars.length === 0) {
     return (
@@ -32,11 +33,16 @@ export default function VehiclePills({ cars, activeCarId }: VehiclePillsProps) {
             type="button"
             disabled={isPending || active}
             onClick={() => {
+              setPendingId(car.id);
               startTransition(async () => {
-                await setActiveCar(car.id);
+                try {
+                  await setActiveCar(car.id);
+                } finally {
+                  setPendingId(null);
+                }
               });
             }}
-            className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
+            className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium active:scale-95 transition-all ${
               active
                 ? "border border-orange-500 bg-black text-white"
                 : "border border-transparent bg-zinc-900 text-zinc-300"
@@ -60,7 +66,11 @@ export default function VehiclePills({ cars, activeCarId }: VehiclePillsProps) {
             </svg>
             <span className="whitespace-nowrap">{label}</span>
             {active && (
-              <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+              isPending && pendingId === car.id ? (
+                <span className="h-2.5 w-2.5 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+              )
             )}
           </button>
         );
