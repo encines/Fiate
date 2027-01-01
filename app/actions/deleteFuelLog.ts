@@ -17,7 +17,17 @@ export async function deleteFuelLog(logId: string) {
       .eq('id', logId)
       .single();
 
-    if (logError || !log || (log.UserCar as any).userId !== sbUser.id) {
+    if (logError || !log) {
+      return { error: "Registro no encontrado o no autorizado" };
+    }
+
+    const userCar = log.UserCar as unknown as
+      | { userId?: string }
+      | { userId?: string }[]
+      | null;
+    const owner = Array.isArray(userCar) ? userCar[0] : userCar;
+
+    if (owner?.userId !== sbUser.id) {
       return { error: "Registro no encontrado o no autorizado" };
     }
 

@@ -3,6 +3,7 @@
 import { createClient } from "../../lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { getAIPlanForCar } from "../../lib/gemini";
+import { isUserPro } from "../../lib/check-pro";
 
 // Base de datos de conocimientos de la IA para modelos comunes
 const AI_KNOWLEDGE_BASE: Record<string, { name: string; km: number }[]> = {
@@ -160,8 +161,16 @@ export async function discoverMaintenancePlan(userCarId: string) {
       .single();
 
     if (carError || !userCar) return { error: "Vehículo no encontrado." };
+    if (userCar.userId !== sbUser.id) return { error: "No autorizado." };
 
-    const isPro = (userCar.User as any).plan === "PRO";
+    const userRelation = userCar.User as unknown as
+      | { plan?: string }
+      | { plan?: string }[]
+      | null;
+    const knownPlan = Array.isArray(userRelation)
+      ? userRelation[0]?.plan
+      : userRelation?.plan;
+    const isPro = await isUserPro(supabase, sbUser.id, knownPlan);
     const catalogCar = (userCar as any).catalogCar;
     const brandName = catalogCar
       ? (catalogCar as any).model.brand.name.toLowerCase()

@@ -3,6 +3,7 @@
 import { createClient } from "../../lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { AddMaintenanceTaskSchema } from "../../lib/validations";
+import { isUserPro } from "../../lib/check-pro";
 
 export async function addTask(prevState: any, formData: FormData) {
   const supabase = await createClient();
@@ -44,11 +45,19 @@ export async function addTask(prevState: any, formData: FormData) {
       .select('*', { count: 'exact', head: true })
       .eq('userCarId', userCarId);
 
-    const userPlan = (userCar.user as any)?.plan || 'STANDARD';
+    const userRelation = userCar.user as unknown as
+      | { plan?: string }
+      | { plan?: string }[]
+      | null;
+    const knownPlan = Array.isArray(userRelation)
+      ? userRelation[0]?.plan
+      : userRelation?.plan;
+    const isPro = await isUserPro(supabase, authUser.id, knownPlan);
 
-    if (userPlan === "STANDARD" && (count || 0) >= 6) {
-      return { 
-        error: "Has alcanzado el límite de 6 tareas para el plan STANDARD. ¡Mejora a PRO para agregar tareas ilimitadas!" 
+    if (!isPro && (count || 0) >= 6) {
+      return {
+        error:
+          "Has alcanzado el límite de 6 tareas para el plan STANDARD. ¡Mejora a PRO para agregar tareas ilimitadas!",
       };
     }
 

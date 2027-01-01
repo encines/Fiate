@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { createClient } from "../../lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { EditVehicleSchema } from "../../lib/validations";
@@ -35,7 +36,6 @@ export async function editVehicle(prevState: any, formData: FormData) {
     }
 
     const imageFile = formData.get("image") as File;
-    console.log("[editVehicle] image field:", imageFile?.name, imageFile?.size, imageFile?.constructor?.name);
     let newImageUrl: string | null = null;
 
     if (imageFile && imageFile.size > 0) {
@@ -46,7 +46,7 @@ export async function editVehicle(prevState: any, formData: FormData) {
         return { error: "La imagen no debe superar los 10 MB." };
       }
       const { buffer, contentType, ext } = await optimizeImageFile(imageFile, "vehicle");
-      const fileName = `car_${Math.random().toString(36).substring(2)}.${ext}`;
+      const fileName = `car_${randomUUID()}.${ext}`;
       const filePath = `user_${sbUser.id}/${fileName}`;
 
       const { data: uploadData, error: uploadError } = await supabase.storage

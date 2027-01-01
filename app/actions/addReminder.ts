@@ -51,6 +51,7 @@ export async function addReminder(prevState: any, formData: FormData) {
     if (insertError) throw insertError;
 
     revalidatePath("/reminders");
+    revalidatePath("/dashboard");
     
     return { success: true };
   } catch (error) {

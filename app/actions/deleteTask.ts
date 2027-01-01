@@ -16,7 +16,17 @@ export async function deleteTask(taskId: string) {
       .eq('id', taskId)
       .single();
 
-    if (fetchError || !task || (task.UserCar as any).userId !== sbUser.id) {
+    if (fetchError || !task) {
+      return { error: "Tarea no encontrada o no autorizada" };
+    }
+
+    const userCar = task.UserCar as unknown as
+      | { userId?: string }
+      | { userId?: string }[]
+      | null;
+    const owner = Array.isArray(userCar) ? userCar[0] : userCar;
+
+    if (owner?.userId !== sbUser.id) {
       return { error: "Tarea no encontrada o no autorizada" };
     }
 

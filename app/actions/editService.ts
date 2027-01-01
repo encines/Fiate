@@ -35,7 +35,17 @@ export async function editService(prevState: any, formData: FormData) {
       .eq('id', serviceId)
       .single();
 
-    if (fetchError || !service || (service.UserCar as any).userId !== sbUser.id) {
+    if (fetchError || !service) {
+      return { error: "Servicio no encontrado o no te pertenece." };
+    }
+
+    const userCar = service.UserCar as unknown as
+      | { userId?: string; currentKm?: number }
+      | { userId?: string; currentKm?: number }[]
+      | null;
+    const owner = Array.isArray(userCar) ? userCar[0] : userCar;
+
+    if (owner?.userId !== sbUser.id) {
       return { error: "Servicio no encontrado o no te pertenece." };
     }
 
@@ -54,7 +64,7 @@ export async function editService(prevState: any, formData: FormData) {
 
     if (updateError) throw updateError;
 
-    if (kmAtService > ((service.UserCar as any).currentKm || 0)) {
+    if (kmAtService > (owner?.currentKm || 0)) {
       await supabase
         .from('UserCar')
         .update({ currentKm: kmAtService })

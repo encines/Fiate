@@ -15,6 +15,7 @@ export default function PullToRefresh({ scrollRef }: PullToRefreshProps) {
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
   const [pullDistance, setPullDistance] = useState(0);
+  const [isPulling, setIsPulling] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const startYRef = useRef<number | null>(null);
@@ -55,18 +56,21 @@ export default function PullToRefresh({ scrollRef }: PullToRefreshProps) {
         startYRef.current = null;
         pullingRef.current = false;
         pullDistanceRef.current = 0;
+        setIsPulling(false);
         setPullDistance(0);
         return;
       }
 
       const deltaY = e.touches[0].clientY - startYRef.current;
       if (deltaY > 8) {
+        if (!pullingRef.current) setIsPulling(true);
         pullingRef.current = true;
         const damped = Math.min(MAX_PULL, (deltaY - 8) * 0.48);
         pullDistanceRef.current = damped;
         setPullDistance(damped);
       } else if (pullingRef.current) {
         pullDistanceRef.current = 0;
+        setIsPulling(false);
         setPullDistance(0);
       }
     };
@@ -80,6 +84,7 @@ export default function PullToRefresh({ scrollRef }: PullToRefreshProps) {
       const dist = pullDistanceRef.current;
       startYRef.current = null;
       pullingRef.current = false;
+      setIsPulling(false);
 
       if (dist >= TRIGGER_THRESHOLD) {
         setRefreshing(true);
@@ -124,7 +129,7 @@ export default function PullToRefresh({ scrollRef }: PullToRefreshProps) {
         paddingTop: "calc(0.5rem + env(safe-area-inset-top))",
         transform: `translateY(${Math.round(pullDistance * 0.65)}px)`,
         opacity: Math.max(0.25, progress),
-        transition: pullingRef.current ? "none" : "transform 220ms ease, opacity 220ms ease",
+        transition: isPulling ? "none" : "transform 220ms ease, opacity 220ms ease",
       }}
     >
       <div className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900/95 text-orange-500 shadow-xl shadow-black/60 backdrop-blur-md">

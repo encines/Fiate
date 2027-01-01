@@ -1,9 +1,18 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { createClient } from "../../lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { AddCustomServiceSchema } from "../../lib/validations";
 import { supabaseAdmin } from "../../lib/supabase";
+import { isUserPro } from "../../lib/check-pro";
+
+const ALLOWED_IMAGE_MIME: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 
 export async function addCustomService(prevState: any, formData: FormData) {
   const supabase = await createClient();
@@ -45,38 +54,45 @@ export async function addCustomService(prevState: any, formData: FormData) {
       return { error: "Vehículo no encontrado o no te pertenece." };
     }
 
-    const isPro =
-      (userCar as { User?: { plan?: string } }).User?.plan === "PRO";
+    const userRelation = userCar.User as unknown as
+      | { plan?: string }
+      | { plan?: string }[]
+      | null;
+    const knownPlan = Array.isArray(userRelation)
+      ? userRelation[0]?.plan
+      : userRelation?.plan;
+    const isPro = await isUserPro(supabase, authUser.id, knownPlan);
 
     const serviceDate = date || new Date().toISOString();
 
     // 2. Subir imagen a Supabase Storage si existe
-    const imageFile = formData.get("image") as File;
-    let imageUrl = null;
+    const imageFile = formData.get("image") as File | null;
+    let imageUrl: string | null = null;
 
     if (imageFile && imageFile.size > 0) {
       if (!isPro) {
         return { error: "La subida de archivos es exclusiva de Fiate PRO." };
       }
-      if (!imageFile.type.startsWith("image/")) {
-        return { error: "El archivo debe ser una imagen válida." };
+      const fileExt = ALLOWED_IMAGE_MIME[imageFile.type.toLowerCase()];
+      if (!fileExt) {
+        return {
+          error: "El archivo debe ser una imagen válida (JPG, PNG o WEBP).",
+        };
       }
       if (imageFile.size > 10 * 1024 * 1024) {
         return { error: "La imagen no debe superar los 10 MB." };
       }
-      const fileExt = imageFile.name.split(".").pop() || "jpg";
-      const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`;
-      const filePath = `user_${authUser.id}/car_${userCarId}/${fileName}`;
 
-      const buffer = await imageFile.arrayBuffer();
-      const fileBuffer = Buffer.from(buffer);
+      const fileName = `${randomUUID()}.${fileExt}`;
+      const filePath = `user_${authUser.id}/car_${userCarId}/${fileName}`;
+      const fileBuffer = Buffer.from(await imageFile.arrayBuffer());
 
       const { data: uploadData, error: uploadError } =
         await supabaseAdmin.storage
           .from("documents")
           .upload(filePath, fileBuffer, {
             contentType: imageFile.type,
-            upsert: true,
+            upsert: false,
           });
 
       if (!uploadError && uploadData) {
@@ -111,6 +127,8 @@ export async function addCustomService(prevState: any, formData: FormData) {
 
     revalidatePath("/dashboard");
     revalidatePath("/services");
+    revalidatePath("/mycar");
+    revalidatePath("/plan");
 
     return { success: true };
   } catch (error) {
