@@ -10,31 +10,65 @@ import dynamic from "next/dynamic";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import VehiclePills from "./VehiclePills";
-import ProfileAvatarLink from "./ProfileAvatarLink";
 
 const AddServiceModal = dynamic(() => import("./AddServiceModal"), {
   ssr: false,
 });
 const ConfirmModal = dynamic(() => import("./ConfirmModal"), { ssr: false });
 
-const CATEGORIES = [
+const SPECIFIC_CATEGORIES = [
   {
     name: "Motor",
-    keywords: ["aceite", "filtro", "bujía", "bujia", "anticongelante", "motor"],
+    keywords: [
+      "aceite",
+      "filtro",
+      "bujia",
+      "anticongelante",
+      "motor",
+      "afinacion",
+      "banda",
+      "correa",
+      "radiador",
+      "refrigerante",
+      "fluido",
+      "transmision",
+    ],
     color: "bg-orange-500",
   },
   {
     name: "Frenos",
-    keywords: ["freno", "balata", "disco", "liquido de frenos"],
+    keywords: ["freno", "balata", "disco", "pastilla", "caliper"],
     color: "bg-rose-500",
   },
   {
     name: "Llantas",
-    keywords: ["llanta", "neumatico", "rotacion", "alineacion", "balanceo"],
+    keywords: [
+      "llanta",
+      "neumatico",
+      "rotacion",
+      "alineacion",
+      "balanceo",
+      "rin",
+      "suspension",
+      "amortiguador",
+    ],
     color: "bg-emerald-500",
   },
-  { name: "Otros", keywords: [], color: "bg-zinc-500" },
 ];
+
+const GENERAL_CATEGORY = {
+  name: "General",
+  keywords: ["mantenimiento general", "servicio general", "servicio completo"],
+  color: "bg-sky-500",
+};
+
+const OTHER_CATEGORY = {
+  name: "Otros",
+  keywords: [],
+  color: "bg-zinc-500",
+};
+
+const CATEGORIES = [...SPECIFIC_CATEGORIES, GENERAL_CATEGORY, OTHER_CATEGORY];
 
 interface Service {
   id: string;
@@ -143,32 +177,30 @@ export default function Services({
     0,
   );
 
-  // Clasificación única por registro: asigna cada servicio a una sola categoría
-  // (priorizando la primera palabra clave que aparece en el título) para nunca duplicar gastos ni conteos.
+  // Clasificación única por registro:
+  // - 1 categoría específica -> va 100% a esa categoría.
+  // - 2 o más categorías específicas (servicio combinado) -> va a "General" para no distorsionar gastos.
+  // - Ninguna coincidencia -> "General" si lo indica explícitamente, o "Otros".
   const getServiceCategory = (name: string | null) => {
     const normalized = (name || "")
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
 
-    let bestCat = CATEGORIES[3];
-    let earliestIdx = Infinity;
+    const matchedSpecific = SPECIFIC_CATEGORIES.filter((cat) =>
+      cat.keywords.some((kw) => normalized.includes(kw)),
+    );
 
-    for (const cat of CATEGORIES.slice(0, 3)) {
-      for (const kw of cat.keywords) {
-        const cleanKw = kw
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "");
-        const idx = normalized.indexOf(cleanKw);
-        if (idx !== -1 && idx < earliestIdx) {
-          earliestIdx = idx;
-          bestCat = cat;
-        }
-      }
+    if (matchedSpecific.length >= 2) {
+      return GENERAL_CATEGORY;
     }
-
-    return bestCat;
+    if (matchedSpecific.length === 1) {
+      return matchedSpecific[0];
+    }
+    if (GENERAL_CATEGORY.keywords.some((kw) => normalized.includes(kw))) {
+      return GENERAL_CATEGORY;
+    }
+    return OTHER_CATEGORY;
   };
 
   const filteredHistory = history.filter((item: Service) => {
@@ -289,10 +321,27 @@ export default function Services({
               )}
               {isPro ? "Reporte" : "Reporte PRO"}
             </button>
-            <ProfileAvatarLink
-              name={user?.name}
-              email={user?.email}
-              avatarUrl={user?.avatarUrl}
+            <AddServiceModal
+              cars={cars}
+              activeCarId={activeCarId}
+              buttonClass="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white shadow-lg shadow-orange-500/30 hover:bg-orange-400 active:scale-95 transition-all"
+              buttonContent={
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-label="Agregar servicio"
+                >
+                  <path d="M5 12h14" />
+                  <path d="M12 5v14" />
+                </svg>
+              }
             />
           </div>
         </div>
@@ -484,15 +533,6 @@ export default function Services({
             </button>
           </div>
         )}
-
-        <div className="pt-2">
-          <AddServiceModal
-            cars={cars}
-            activeCarId={activeCarId}
-            buttonClass="w-full flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/20"
-            buttonLabel="Registrar servicio"
-          />
-        </div>
       </div>
 
       {/* —— Desktop services —— */}
