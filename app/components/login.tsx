@@ -12,7 +12,7 @@ export default function Login() {
   );
 
   return (
-    <div className="relative flex min-h-screen overflow-x-hidden bg-zinc-950 font-sans selection:bg-orange-500/30">
+    <div className="relative flex min-h-dvh overflow-x-hidden bg-zinc-950 font-sans selection:bg-orange-500/30">
       {/* Visual Side (Hidden on mobile) */}
       <div className="relative hidden lg:flex lg:w-1/2 flex-col justify-between p-12 overflow-hidden border-r border-white/5">
         <div className="absolute inset-0 z-0 opacity-20 [mask-image:radial-gradient(ellipse_at_center,black,transparent)]" 
@@ -43,7 +43,24 @@ export default function Login() {
       <div className="relative flex w-full flex-col items-center justify-center p-8 lg:w-1/2">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[500px] w-[500px] rounded-full bg-orange-500/5 blur-[120px]" />
         
-        <div className="relative z-10 w-full max-w-sm space-y-12">
+        <div className="relative z-10 w-full max-w-sm space-y-10">
+          <div className="flex justify-center lg:hidden">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2.5 transition-transform active:scale-95"
+            >
+              <Image
+                src="/app-icon.png"
+                alt="Fiate"
+                width={40}
+                height={40}
+                className="h-9 w-9 rounded-xl object-cover"
+              />
+              <span className="text-lg font-black uppercase tracking-tighter text-white">
+                Fiate
+              </span>
+            </Link>
+          </div>
           <div className="space-y-2 text-center lg:text-left">
             <h3 className="text-4xl font-black tracking-tight text-white uppercase">Acceso Privado</h3>
             <p className="text-sm font-medium text-zinc-500 uppercase tracking-widest">Ingresa tus credenciales para continuar</p>

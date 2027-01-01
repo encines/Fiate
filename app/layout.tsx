@@ -49,6 +49,9 @@ export const metadata: Metadata = {
     title: "Fiate",
     statusBarStyle: "black-translucent",
   },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
   formatDetection: {
     telephone: false,
   },

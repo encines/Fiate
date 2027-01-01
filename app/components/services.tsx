@@ -10,65 +10,16 @@ import dynamic from "next/dynamic";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import VehiclePills from "./VehiclePills";
+import {
+  CATEGORIES,
+  getExpenseBreakdown,
+  getServiceCategory,
+} from "../../lib/service-categories";
 
 const AddServiceModal = dynamic(() => import("./AddServiceModal"), {
   ssr: false,
 });
 const ConfirmModal = dynamic(() => import("./ConfirmModal"), { ssr: false });
-
-const SPECIFIC_CATEGORIES = [
-  {
-    name: "Motor",
-    keywords: [
-      "aceite",
-      "filtro",
-      "bujia",
-      "anticongelante",
-      "motor",
-      "afinacion",
-      "banda",
-      "correa",
-      "radiador",
-      "refrigerante",
-      "fluido",
-      "transmision",
-    ],
-    color: "bg-orange-500",
-  },
-  {
-    name: "Frenos",
-    keywords: ["freno", "balata", "disco", "pastilla", "caliper"],
-    color: "bg-rose-500",
-  },
-  {
-    name: "Llantas",
-    keywords: [
-      "llanta",
-      "neumatico",
-      "rotacion",
-      "alineacion",
-      "balanceo",
-      "rin",
-      "suspension",
-      "amortiguador",
-    ],
-    color: "bg-emerald-500",
-  },
-];
-
-const GENERAL_CATEGORY = {
-  name: "General",
-  keywords: ["mantenimiento general", "servicio general", "servicio completo"],
-  color: "bg-sky-500",
-};
-
-const OTHER_CATEGORY = {
-  name: "Otros",
-  keywords: [],
-  color: "bg-zinc-500",
-};
-
-const CATEGORIES = [...SPECIFIC_CATEGORIES, GENERAL_CATEGORY, OTHER_CATEGORY];
 
 interface Service {
   id: string;
@@ -177,32 +128,6 @@ export default function Services({
     0,
   );
 
-  // Clasificación única por registro:
-  // - 1 categoría específica -> va 100% a esa categoría.
-  // - 2 o más categorías específicas (servicio combinado) -> va a "General" para no distorsionar gastos.
-  // - Ninguna coincidencia -> "General" si lo indica explícitamente, o "Otros".
-  const getServiceCategory = (name: string | null) => {
-    const normalized = (name || "")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
-
-    const matchedSpecific = SPECIFIC_CATEGORIES.filter((cat) =>
-      cat.keywords.some((kw) => normalized.includes(kw)),
-    );
-
-    if (matchedSpecific.length >= 2) {
-      return GENERAL_CATEGORY;
-    }
-    if (matchedSpecific.length === 1) {
-      return matchedSpecific[0];
-    }
-    if (GENERAL_CATEGORY.keywords.some((kw) => normalized.includes(kw))) {
-      return GENERAL_CATEGORY;
-    }
-    return OTHER_CATEGORY;
-  };
-
   const filteredHistory = history.filter((item: Service) => {
     if (activeFilter === "Todos") return true;
     return getServiceCategory(item.customName).name === activeFilter;
@@ -216,16 +141,7 @@ export default function Services({
   const currentItems = filteredHistory.slice(indexOfFirstItem, indexOfLastItem);
 
   const expenseBreakdown = useMemo(
-    () =>
-      CATEGORIES.map((cat) => {
-        const total = history
-          .filter(
-            (item: Service) =>
-              getServiceCategory(item.customName).name === cat.name,
-          )
-          .reduce((sum, item) => sum + (item.cost || 0), 0);
-        return { ...cat, total };
-      }).filter((c) => c.total > 0),
+    () => getExpenseBreakdown(history),
     [history],
   );
 

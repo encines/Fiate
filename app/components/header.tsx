@@ -24,9 +24,9 @@ export default function Header() {
       className="fixed inset-x-0 top-0 z-[100]"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <div className="mx-auto max-w-6xl px-6 sm:px-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <div
-          className={`mt-3 flex items-center justify-between rounded-2xl px-3.5 py-2.5 transition-all duration-300 sm:px-4 md:grid md:grid-cols-3 ${
+          className={`mt-3 flex items-center justify-between gap-2 rounded-2xl px-2.5 py-2.5 transition-all duration-300 sm:px-4 md:grid md:grid-cols-3 ${
             scrolled
               ? "border border-zinc-200/80 bg-white/85 backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/80"
               : "border border-transparent bg-transparent"
