@@ -11,6 +11,7 @@ const PROTECTED_PREFIXES = [
   '/fuel',
   '/documents',
   '/more',
+  '/assistant',
   '/pricing',
 ]
 

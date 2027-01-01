@@ -130,11 +130,13 @@ export const getUserShellData = cache(async () => {
 
   const supabase = await createClient();
 
-  const { data: userData, error: userError } = await supabase
-    .from("User")
-    .select(
-      `
-      id, email, name, plan,
+  const [{ data: userData, error: userError }, { data: profileData }] =
+    await Promise.all([
+      supabase
+        .from("User")
+        .select(
+          `
+      id, email, name, plan, avatarUrl,
       cars:UserCar (
         id, imageUrl, licensePlate, currentKm, brand, model, year,
         catalogCar:CatalogCar (
@@ -146,9 +148,15 @@ export const getUserShellData = cache(async () => {
         )
       )
     `,
-    )
-    .eq("id", authUser.id)
-    .single();
+        )
+        .eq("id", authUser.id)
+        .single(),
+      supabase
+        .from("profiles")
+        .select("plan, avatar_url")
+        .eq("id", authUser.id)
+        .maybeSingle(),
+    ]);
 
   let user = userData;
 
@@ -192,9 +200,30 @@ export const getUserShellData = cache(async () => {
     }
   }
 
-  const [docUrlMap, vehicleUrlMap] = await Promise.all([
+  // Resolver avatar (puede ser URL http o path relativo en el bucket "avatars" usado por fiate-app)
+  const meta = authUser.user_metadata || {};
+  const rawAvatar =
+    (typeof (user as unknown as { avatarUrl?: string | null }).avatarUrl ===
+      "string" &&
+      (user as unknown as { avatarUrl?: string | null }).avatarUrl) ||
+    (typeof profileData?.avatar_url === "string" && profileData.avatar_url) ||
+    (typeof meta.avatar_url === "string" && meta.avatar_url) ||
+    (typeof meta.picture === "string" && meta.picture) ||
+    null;
+
+  const avatarStoragePath =
+    rawAvatar && !rawAvatar.startsWith("http") && !rawAvatar.startsWith("data:")
+      ? rawAvatar.startsWith("avatars/")
+        ? rawAvatar.slice("avatars/".length)
+        : rawAvatar
+      : null;
+
+  const [docUrlMap, vehicleUrlMap, avatarUrlMap] = await Promise.all([
     getCachedBatchSignedUrls(supabase, "documents", docPaths),
     getCachedBatchSignedUrls(supabase, "vehicles", vehiclePaths),
+    avatarStoragePath
+      ? getCachedBatchSignedUrls(supabase, "avatars", [avatarStoragePath])
+      : Promise.resolve(new Map<string, string>()),
   ]);
 
   const processedCars = cars.map((c: UserCarSummary) => {
@@ -218,18 +247,28 @@ export const getUserShellData = cache(async () => {
 
   const activeCarSummary = processedCars.find((c) => c.id === targetCarId) || null;
 
-  const meta = authUser.user_metadata || {};
-  const avatarUrl =
-    (typeof meta.avatar_url === "string" && meta.avatar_url) ||
-    (typeof meta.picture === "string" && meta.picture) ||
-    null;
+  const avatarUrl = avatarStoragePath
+    ? avatarUrlMap.get(avatarStoragePath) ?? null
+    : rawAvatar;
+
+  // Normalizar plan PRO leyendo tanto "User" como "profiles" (compatibilidad con fiate-app)
+  const isProFromUser =
+    typeof user.plan === "string" && user.plan.trim().toUpperCase() === "PRO";
+  const isProFromProfile =
+    typeof profileData?.plan === "string" &&
+    profileData.plan.trim().toUpperCase() === "PRO";
+  const resolvedPlan =
+    isProFromUser || isProFromProfile
+      ? "PRO"
+      : (typeof user.plan === "string" && user.plan.trim().toUpperCase()) ||
+        "STANDARD";
 
   return {
     user: {
       id: user.id,
       email: user.email,
       name: (user as unknown as { name?: string | null }).name ?? null,
-      plan: user.plan,
+      plan: resolvedPlan,
       avatarUrl,
     },
     cars: processedCars,

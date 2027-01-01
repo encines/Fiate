@@ -92,6 +92,7 @@ const tabs = [
     href: "/more",
     match: (path: string) =>
       path.startsWith("/more") ||
+      path.startsWith("/assistant") ||
       path.startsWith("/mycar") ||
       path.startsWith("/documents") ||
       path.startsWith("/fuel") ||

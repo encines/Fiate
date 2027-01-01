@@ -94,9 +94,9 @@ const menuItems = [
     ),
   },
   {
-    href: "/pricing",
+    href: "/assistant",
     title: "Asistente Fiate",
-    subtitle: "Planes inteligentes y reportes",
+    subtitle: "Chat mecánico con IA sobre tu auto",
     badge: "PRO",
     icon: (
       <svg

@@ -13,6 +13,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/reminders": "Recordatorios",
   "/documents": "Documentos",
   "/fuel": "Combustible",
+  "/assistant": "Asistente Fiate",
   "/settings": "Configuración",
   "/pricing": "Mejorar Plan",
   "/more": "Más",

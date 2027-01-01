@@ -77,7 +77,7 @@ export default function Services({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const isPro = userPlan === "PRO";
+  const isPro = userPlan?.trim().toUpperCase() === "PRO";
   const history: Service[] = (car?.history || []).filter(
     (s: any) => s.customName,
   );
@@ -249,23 +249,45 @@ export default function Services({
                 }
                 handlePrintReport();
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-bold text-zinc-300"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-bold active:scale-95 transition-all ${
+                isPro
+                  ? "border-orange-500/40 bg-orange-500/15 text-orange-400"
+                  : "border-zinc-700 bg-zinc-900 text-zinc-300"
+              }`}
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-              Reporte PRO
+              {isPro ? (
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="6 9 6 2 18 2 18 9" />
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect width="12" height="8" x="6" y="14" />
+                </svg>
+              ) : (
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              )}
+              {isPro ? "Reporte" : "Reporte PRO"}
             </button>
             <ProfileAvatarLink
               name={user?.name}
