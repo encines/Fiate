@@ -143,17 +143,37 @@ export default function Services({
     0,
   );
 
+  // Clasificación única por registro: asigna cada servicio a una sola categoría
+  // (priorizando la primera palabra clave que aparece en el título) para nunca duplicar gastos ni conteos.
+  const getServiceCategory = (name: string | null) => {
+    const normalized = (name || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    let bestCat = CATEGORIES[3];
+    let earliestIdx = Infinity;
+
+    for (const cat of CATEGORIES.slice(0, 3)) {
+      for (const kw of cat.keywords) {
+        const cleanKw = kw
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+        const idx = normalized.indexOf(cleanKw);
+        if (idx !== -1 && idx < earliestIdx) {
+          earliestIdx = idx;
+          bestCat = cat;
+        }
+      }
+    }
+
+    return bestCat;
+  };
+
   const filteredHistory = history.filter((item: Service) => {
     if (activeFilter === "Todos") return true;
-    const name = (item.customName || "").toLowerCase();
-    if (activeFilter === "Otros") {
-      return !CATEGORIES.slice(0, 3).some((c) =>
-        c.keywords.some((k) => name.includes(k)),
-      );
-    }
-    const cat = CATEGORIES.find((c) => c.name === activeFilter);
-    if (!cat) return true;
-    return cat.keywords.some((k) => name.includes(k));
+    return getServiceCategory(item.customName).name === activeFilter;
   });
 
   const totalPages = Math.ceil(filteredHistory.length / itemsPerPage);
@@ -167,16 +187,10 @@ export default function Services({
     () =>
       CATEGORIES.map((cat) => {
         const total = history
-          .filter((item: Service) => {
-            const name = (item.customName || "").toLowerCase();
-            return (
-              cat.keywords.some((k) => name.includes(k)) ||
-              (cat.name === "Otros" &&
-                !CATEGORIES.slice(0, 3).some((c) =>
-                  c.keywords.some((k) => name.includes(k)),
-                ))
-            );
-          })
+          .filter(
+            (item: Service) =>
+              getServiceCategory(item.customName).name === cat.name,
+          )
           .reduce((sum, item) => sum + (item.cost || 0), 0);
         return { ...cat, total };
       }).filter((c) => c.total > 0),
@@ -196,26 +210,12 @@ export default function Services({
   const filterCounts = useMemo(() => {
     const counts: Record<string, number> = { Todos: history.length };
     CATEGORIES.forEach((cat) => {
-      counts[cat.name] = history.filter((item) => {
-        const name = (item.customName || "").toLowerCase();
-        if (cat.name === "Otros") {
-          return !CATEGORIES.slice(0, 3).some((c) =>
-            c.keywords.some((k) => name.includes(k)),
-          );
-        }
-        return cat.keywords.some((k) => name.includes(k));
-      }).length;
+      counts[cat.name] = history.filter(
+        (item) => getServiceCategory(item.customName).name === cat.name,
+      ).length;
     });
     return counts;
   }, [history]);
-
-  const getServiceCategory = (name: string | null) => {
-    const lower = (name || "").toLowerCase();
-    for (const cat of CATEGORIES.slice(0, 3)) {
-      if (cat.keywords.some((k) => lower.includes(k))) return cat;
-    }
-    return CATEGORIES[3];
-  };
 
   const handlePrintReport = () => {
     document.body.classList.add("printing-report");

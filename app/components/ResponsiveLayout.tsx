@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import BottomNav from "./BottomNav";
+import PullToRefresh from "./PullToRefresh";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Inicio",
@@ -41,6 +42,7 @@ export default function ResponsiveLayout({
   userPlan,
 }: ResponsiveLayoutProps) {
   const pathname = usePathname();
+  const mainRef = useRef<HTMLElement | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
   const sectionTitle =
@@ -113,7 +115,12 @@ export default function ResponsiveLayout({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-0 lg:p-8 custom-scrollbar [will-change:transform] transform-gpu pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8">
+        <PullToRefresh scrollRef={mainRef} />
+
+        <main
+          ref={mainRef}
+          className="flex-1 overflow-y-auto p-0 lg:p-8 custom-scrollbar [will-change:transform] transform-gpu pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8"
+        >
           {children}
         </main>
       </div>

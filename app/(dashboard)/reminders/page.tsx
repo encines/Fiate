@@ -4,10 +4,16 @@ import { redirect } from "next/navigation";
 
 export default async function RemindersPage() {
   const data = await getActiveCarData({ includeReminders: true });
-  
+
   if (!data) {
     redirect("/login");
   }
 
-  return <Reminders activeCar={data.activeCar} />;
+  return (
+    <Reminders
+      activeCar={data.activeCar}
+      cars={data.cars || []}
+      activeCarId={data.activeCarId}
+    />
+  );
 }
